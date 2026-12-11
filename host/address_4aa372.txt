@@ -1,0 +1,173 @@
+ADDRESS 004aa372
+FUNCTION None
+004a9fe9 JMP 0x004a95f7
+004a9ff0 MOV dword ptr [ESP + 0x8],0x4
+004a9ff8 MOV dword ptr [ESP + 0x4],0x2
+004aa000 MOV dword ptr [ESP],EAX
+004aa003 CALL dword ptr [0x0058f054]
+004aa009 JMP 0x004a95d8
+004aa010 MOV dword ptr [ESP + 0x8],0x4
+004aa018 MOV dword ptr [ESP + 0x4],0x2
+004aa020 MOV dword ptr [ESP],EAX
+004aa023 CALL dword ptr [0x0058f054]
+004aa029 JMP 0x004a95b9
+004aa030 MOV dword ptr [ESP + 0x8],0x4
+004aa038 MOV dword ptr [ESP + 0x4],0x2
+004aa040 MOV dword ptr [ESP],EAX
+004aa043 CALL dword ptr [0x0058f054]
+004aa049 JMP 0x004a91bf
+004aa050 MOV dword ptr [ESP + 0x8],0x4
+004aa058 MOV dword ptr [ESP + 0x4],0x2
+004aa060 MOV dword ptr [ESP],EAX
+004aa063 CALL dword ptr [0x0058f054]
+004aa069 JMP 0x004a91a0
+004aa070 MOV dword ptr [ESP],0x20
+004aa077 CALL dword ptr [0x0058f0ec]
+004aa07d SUB ESP,0x4
+004aa080 MOV EBX,dword ptr [EBP + -0x68]
+004aa083 JMP 0x004a9460
+004aa090 MOV dword ptr [ESP],0x20
+004aa097 CALL dword ptr [0x0058f0ec]
+004aa09d SUB ESP,0x4
+004aa0a0 JMP 0x004a94e0
+004aa0a5 MOV dword ptr [ESP],0x20
+004aa0ac CALL dword ptr [0x0058f0ec]
+004aa0b2 SUB ESP,0x4
+004aa0b5 JMP 0x004a94b7
+004aa0c0 ADD.LOCK dword ptr [EDX],0x1
+004aa0c4 JMP 0x004a9153
+004aa290 PUSH EBP
+004aa291 MOV EBP,ESP
+004aa293 PUSH EDI
+004aa294 PUSH ESI
+004aa295 PUSH EBX
+004aa296 SUB ESP,0x9c
+004aa29c MOV EAX,[0x0058f058]
+004aa2a1 MOV EBX,dword ptr [EBP + 0x8]
+004aa2a4 MOV dword ptr [EBP + -0x7c],ECX
+004aa2a7 MOV dword ptr [EBP + -0x6c],EAX
+004aa2aa TEST EBX,EBX
+004aa2ac JZ 0x004aa432
+004aa2b2 MOV EAX,dword ptr [EBP + -0x7c]
+004aa2b5 MOV EAX,dword ptr [EAX + 0x2c]
+004aa2b8 CMP EAX,EBX
+004aa2ba JLE 0x004aa4c3
+004aa2c0 SUB EAX,0x1
+004aa2c3 CMP EAX,EBX
+004aa2c5 JZ 0x004aa964
+004aa2cb LEA EDI,[EBP + -0x6c]
+004aa2ce MOV dword ptr [ESP],0x400
+004aa2d5 MOV ECX,EDI
+004aa2d7 CALL dword ptr [0x0058f088]
+004aa2dd MOV EAX,EBX
+004aa2df SUB ESP,0x4
+004aa2e2 LEA ESI,[EBP + -0x2c]
+004aa2e5 SHL EAX,0xa
+004aa2e8 MOV dword ptr [ESP + 0x8],0x400
+004aa2f0 MOV ECX,ESI
+004aa2f2 MOV dword ptr [ESP + 0x4],EAX
+004aa2f6 MOV EAX,dword ptr [EBP + -0x7c]
+004aa2f9 ADD EAX,0x28
+004aa2fc MOV dword ptr [ESP],EAX
+004aa2ff CALL dword ptr [0x0058f3d8]
+004aa305 MOV EAX,dword ptr [EBP + -0x6c]
+004aa308 MOV EDX,dword ptr [EBP + -0x2c]
+004aa30b SUB ESP,0xc
+004aa30e MOV dword ptr [EBP + -0x6c],EDX
+004aa311 MOV dword ptr [EBP + -0x2c],EAX
+004aa314 MOV EDX,dword ptr [EAX]
+004aa316 TEST EDX,EDX
+004aa318 JZ 0x004aa3d0
+004aa31e CMP EDX,-0x1
+004aa321 JZ 0x004aa32d
+004aa323 SUB.LOCK dword ptr [EAX],0x1
+004aa327 JZ 0x004aa3d0
+004aa32d MOV dword ptr [EBP + -0x80],0x400
+004aa334 MOV EAX,dword ptr [EBP + -0x7c]
+004aa337 MOV ECX,dword ptr [EAX + 0x24]
+004aa33a MOV EAX,dword ptr [EBP + -0x6c]
+004aa33d MOV dword ptr [EBP + -0x2c],EAX
+004aa340 MOV EDX,dword ptr [EAX]
+004aa342 ADD EDX,0x1
+004aa345 CMP EDX,0x1
+004aa348 JA 0x004aa9d5
+004aa34e MOV EAX,dword ptr [EBP + -0x7c]
+004aa351 MOVZX EDX,BL
+004aa354 MOV dword ptr [ESP + 0x10],ESI
+004aa358 MOV dword ptr [ESP + 0xc],EDX
+004aa35c MOV dword ptr [ESP + 0x8],0x3
+004aa364 MOVZX EDX,byte ptr [EAX + 0x30]
+004aa368 MOV EAX,dword ptr [EBP + -0x80]
+004aa36b MOV dword ptr [ESP + 0x4],EDX
+004aa36f MOV dword ptr [ESP],EAX
+004aa372 CALL 0x004a20c0
+004aa377 MOV EAX,dword ptr [EBP + -0x2c]
+004aa37a SUB ESP,0x14
+004aa37d MOV EDX,dword ptr [EAX]
+004aa37f TEST EDX,EDX
+004aa381 JZ 0x004aa414
+004aa387 CMP EDX,-0x1
+004aa38a JZ 0x004aa395
+004aa38c SUB.LOCK dword ptr [EAX],0x1
+004aa390 MOV EAX,dword ptr [EBP + -0x2c]
+004aa393 JZ 0x004aa414
+004aa395 MOV EAX,dword ptr [EBP + -0x7c]
+004aa398 MOV EAX,dword ptr [EAX + 0x20]
+004aa39b MOV ECX,dword ptr [EAX + 0x10]
+004aa39e MOV dword ptr [ESP],EBX
+004aa3a1 CALL dword ptr [0x0058fa98]
+004aa3a7 SUB ESP,0x4
+004aa3aa MOV EAX,dword ptr [EBP + -0x6c]
+004aa3ad MOV EDX,dword ptr [EAX]
+004aa3af TEST EDX,EDX
+004aa3b1 JZ 0x004aa3f1
+004aa3b3 CMP EDX,-0x1
+004aa3b6 JZ 0x004aa3c1
+004aa3b8 SUB.LOCK dword ptr [EAX],0x1
+004aa3bc MOV EAX,dword ptr [EBP + -0x6c]
+004aa3bf JZ 0x004aa3f1
+004aa3c1 LEA ESP,[EBP + -0xc]
+004aa3c4 POP EBX
+004aa3c5 POP ESI
+004aa3c6 POP EDI
+004aa3c7 POP EBP
+004aa3c8 RET 0x4
+004aa3d0 MOV EAX,dword ptr [EBP + -0x2c]
+004aa3d3 MOV dword ptr [ESP + 0x8],0x4
+004aa3db MOV dword ptr [ESP + 0x4],0x1
+004aa3e3 MOV dword ptr [ESP],EAX
+004aa3e6 CALL dword ptr [0x0058f054]
+004aa3ec JMP 0x004aa32d
+004aa3f1 MOV dword ptr [ESP + 0x8],0x4
+004aa3f9 MOV dword ptr [ESP + 0x4],0x1
+004aa401 MOV dword ptr [ESP],EAX
+004aa404 CALL dword ptr [0x0058f054]
+004aa40a LEA ESP,[EBP + -0xc]
+004aa40d POP EBX
+004aa40e POP ESI
+004aa40f POP EDI
+004aa410 POP EBP
+004aa411 RET 0x4
+004aa414 MOV dword ptr [ESP + 0x8],0x4
+004aa41c MOV dword ptr [ESP + 0x4],0x1
+004aa424 MOV dword ptr [ESP],EAX
+004aa427 CALL dword ptr [0x0058f054]
+004aa42d JMP 0x004aa395
+004aa432 MOV EAX,dword ptr [ECX + 0x20]
+004aa435 LEA ESI,[EBP + -0x2c]
+004aa438 LEA EDI,[EBP + -0x6c]
+004aa43b MOV ECX,ESI
+004aa43d MOV EAX,dword ptr [EAX + 0x40]
+004aa440 MOV dword ptr [ESP + 0xc],0xffffffff
+004aa448 MOV dword ptr [ESP + 0x8],0x0
+004aa450 MOV dword ptr [EBP + -0x80],EAX
+004aa453 MOV dword ptr [ESP + 0x4],0x53c9a8
+004aa45b MOV dword ptr [ESP],0x52c254
+004aa462 CALL dword ptr [0x0058f424]
+004aa468 SUB ESP,0x10
+004aa46b MOV ECX,dword ptr [EBP + -0x80]
+004aa46e MOV dword ptr [ESP],ESI
+004aa471 CALL dword ptr [0x0058fb30]
+004aa477 MOV EAX,dword ptr [EBP + -0x2c]
+004aa47a SUB ESP,0x4
+

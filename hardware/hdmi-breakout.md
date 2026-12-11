@@ -1,0 +1,50 @@
+# HDMI pin diagnostics
+
+The target accessory is the [Mozzwald HDMI Breakout Adapter for Mechanic
+T-824](https://mozzwald.com/product/hdmi2usbc-mechanic-t-824/), SKU
+`HDMI-T824-01`. It connects the contacts of a male HDMI plug to a female USB-C
+receptacle so a connector tester can make diode-style measurements on an HDMI
+port. This is a pin-test breakout, not a DisplayPort Alt Mode or
+HDMI video adapter.
+
+The manufacturer specifies the Mechanic T-824. The user reports that the
+adapter works with their original YCS Tail Plug. The adapter's silkscreen
+maps HDMI pins 1–10 to Type-C B11–B02 and pins 11–19 to Type-C A02–A10.
+The new offline [HDMI page](../firmware/src/ycs_hdmi.c) uses that map and the
+recovered [Type-C scan](../firmware/src/ycs_connector_scan.c). It labels every
+HDMI pin and reports a raw diode-style reading; it does not classify a port
+as good or bad.
+
+| HDMI pins | USB-C contacts | YCS scan slots |
+| --- | --- | --- |
+| 1–10 | B11–B02 | 10, 11, 18, 14, 13, 12, 17, 18, 6, 5 |
+| 11–19 | A02–A10 | 9, 8, 18, 16, 4, 3, 2, 18, 1 |
+
+HDMI pins **3, 8, 13, and 18** all resolve to Type-C scan slot 18. The page
+shows the same value at those pins; it cannot diagnose them individually
+using the present scan. The user recalls checking the board and finding
+these contacts physically separate, but the test points and continuity results
+have not been recorded. Their software readings remain shared until
+independent scan routing is established. A recorded continuity map is needed
+before interpreting results or using the replacement firmware on an HDMI port.
+The test current, voltage, stimulus polarity, and ground reference at the
+adapter pins also remain unmeasured.
+
+Before a device-facing test:
+
+1. Trace each HDMI pin to the adapter's USB-C contact with a continuity meter,
+   with the adapter disconnected from the tester and the HDMI device.
+2. Verify which USB-C contacts the YCS tester can drive and measure in each
+   scan phase. Confirm whether all 19 HDMI contacts are individually observable.
+3. Measure the tester's stimulus polarity, open-circuit voltage, and
+   short-circuit current at the mapped contacts. Compare these with the
+   adapter's intended T-824 behavior before attaching an HDMI device.
+4. Establish model-specific, known-good diode-reading patterns and classify
+   grounded, open, and anomalous pins. A single universal threshold may mark
+   legitimate open pins as faults.
+5. Validate the new page and its readings on the board. Only add fault
+   classification after the measured behavior and known-good patterns agree.
+
+The adapter maker warns against connecting an ordinary USB cable while the
+adapter is plugged into an HDMI device. For diode measurements, the HDMI
+device under test should be unpowered.

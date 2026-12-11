@@ -1,0 +1,6 @@
+build/
+backups/
+__pycache__/
+*.pyc
+resources/mAi_exe/*
+!resources/mAi_exe/mAi.exe

@@ -1,0 +1,55 @@
+address	string
+0052e6e1	update file is not exists
+0052f80d	Serialport
+0052f818	QComboBox#Serialport{ border:none; outline:none;  border-image: url(:/com/2/Level_2_bars/blackbox.png);  color: rgb(255, 255, 255); font:14px; } QComboBox#Serialport::drop-down{ border:none; outline:none; margin-right:20px; } QComboBox#Serialport::down-arrow{ width:10px; height:8px; outline:none; border-image: url(:/com/2/Level_2_bars/downbox.png); } QComboBox#Serialport QAbstractItemView{ background-color: rgb(72, 75, 77); border:none; outline:none; color:rgb(255, 255, 255); } QComboBox#Serialport QAbstractItemView::item{ height:30px; outline:none; }
+00533b76	SerialPortError
+0053c13e	SerialPortError
+0053c31c	UpdateMenu
+0053c749	TailDetect
+0053c78e	..\mAi\updatemenu.cpp
+0053c7a4	The config file TailDetect mode is empty! Reset the mode is Q
+0053c800	The config file TailDetect mode is :
+0053c84e	Start updata device:
+0053c863	 file length is:
+0053c91d	start send file size 
+0053c98e	The Tail uboot mode is :
+0053ca0b	Select update file:
+0053cabc	ReadyToUpdateSlots
+0053caf8	UpdateMenu
+0055642f	QSerialPort::SerialPortError
+005567d0	UpdateMenu
+005567f5	DeviceEnterBootSlots
+00556821	ReadyToUpdateSlots
+00557034	10UpdateMenu
+005570c4	11QSerialPort
+005950d6	_ZN11QSerialPort11qt_metacallEN11QMetaObject4CallEiPPv
+00595112	_ZN11QSerialPort11qt_metacastEPKc
+00595136	_ZN11QSerialPort11setBaudRateEi6QFlagsINS_9DirectionEE
+00595172	_ZN11QSerialPort11setDataBitsENS_8DataBitsE
+005951a2	_ZN11QSerialPort11setPortNameERK7QString
+005951ce	_ZN11QSerialPort11setStopBitsENS_8StopBitsE
+005951fe	_ZN11QSerialPort12readLineDataEPcx
+00595226	_ZN11QSerialPort13errorOccurredENS_15SerialPortErrorE
+0059525e	_ZN11QSerialPort14setFlowControlENS_11FlowControlE
+00595296	_ZN11QSerialPort16staticMetaObjectE
+005952be	_ZN11QSerialPort16waitForReadyReadEi
+005952e6	_ZN11QSerialPort19waitForBytesWrittenEi
+00595312	_ZN11QSerialPort4openE6QFlagsIN9QIODevice12OpenModeFlagEE
+0059534e	_ZN11QSerialPort5clearE6QFlagsINS_9DirectionEE
+00595382	_ZN11QSerialPort5closeEv
+0059539e	_ZN11QSerialPort8readDataEPcx
+005953be	_ZN11QSerialPort9setParityENS_6ParityE
+005953ea	_ZN11QSerialPort9writeDataEPKcx
+0059540e	_ZN11QSerialPortC1EP7QObject
+0059542e	_ZN11QSerialPortC2EP7QObject
+0059544e	_ZN11QSerialPortD2Ev
+00595466	_ZN15QSerialPortInfo14availablePortsEv
+00595492	_ZN15QSerialPortInfoC1ERK7QString
+005954b6	_ZN15QSerialPortInfoD1Ev
+005954d2	_ZNK11QSerialPort11canReadLineEv
+005954f6	_ZNK11QSerialPort12bytesToWriteEv
+0059551a	_ZNK11QSerialPort12isSequentialEv
+0059553e	_ZNK11QSerialPort14bytesAvailableEv
+00595566	_ZNK11QSerialPort5atEndEv
+00595582	_ZNK15QSerialPortInfo8portNameEv
+005989dc	Qt5SerialPort.dll
