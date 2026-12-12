@@ -391,9 +391,11 @@ layout. Its 233-pixel height matches the Type-C diagram. The socket is rotated
 even pins on the right. Regenerate the artwork with
 `python firmware/generate_hdmi_diagram.py`. The page labels pins 1–19 using
 the Mozzwald adapter's silkscreen map and shows the existing Type-C scan in
-volts or `OL`. Provisional green/yellow/red result bands are defined in
-[`ycs_hdmi.c`](src/ycs_hdmi.c) and checked by
-`python firmware/test_hdmi_colors.py`; the limits are not a fault verdict.
+volts or `OL`. [`ycs_result_thresholds.h`](include/ycs_result_thresholds.h)
+shares the recovered Type-C voltage cutoffs with the HDMI renderer. HDMI uses
+yellow for the intermediate `OL` branch; the original Type-C renderer uses
+green there. `python firmware/test_hdmi_colors.py` checks the compiled color
+choices. The colors are not a fault verdict.
 Pressing the knob requests a new scan, while turning it advances to Lightning;
 the page shows the same bottom next cue as Type-C. It makes no pass/fail
 decision.

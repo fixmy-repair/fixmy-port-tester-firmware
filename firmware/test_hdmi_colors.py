@@ -42,11 +42,13 @@ assert call("reading_color", 1, 500.0) == 0x1107  # No scan yet.
 emu.mem_write(0x1FFFD000, bytes(19 * 4))
 call("ycs_hdmi_set_scan", 0x1FFFD000)
 for voltage, expected in ((0, 0xF800), (99, 0xF800),
-                          (100, 0xFFE0), (299, 0xFFE0),
+                          (100, 0x2EE8), (299, 0x2EE8),
                           (300, 0x2EE8), (1200, 0x2EE8),
-                          (1201, 0xFFE0), (3000, 0xFFE0)):
+                          (2300, 0x2EE8), (2301, 0xFFE0),
+                          (9999, 0xFFE0), (10000, 0xF800)):
     assert call("reading_color", 1, float(voltage)) == expected, voltage
 for voltage, expected in ((0, 0x2EE8), (99, 0x2EE8),
-                          (100, 0xFFE0), (500, 0xFFE0)):
+                          (100, 0xFFE0), (500, 0xFFE0),
+                          (10000, 0xF800)):
     assert call("reading_color", 17, float(voltage)) == expected, voltage
 print("Compiled HDMI colors pass short, normal, out-of-band, and ground cases")

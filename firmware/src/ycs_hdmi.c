@@ -6,6 +6,7 @@
 #include "ycs_battery.h"
 #include "ycs_lcd.h"
 #include "ycs_signal_select.h"
+#include "ycs_result_thresholds.h"
 #include "ycs_hdmi_diagram.inc"
 
 static const uint8_t scan_slot[19] = {
@@ -19,11 +20,13 @@ static const char *const signal_name[19] = {
 static ycs_type_c_scan_t latest_scan;
 static uint8_t scan_valid;
 
-/* Provisional display bands, pending known-good measurements for each HDMI
- * contact. The 0.1 V short threshold follows the Type-C signal renderer. */
-#define HDMI_GROUND_MV 100.0f
-#define HDMI_GOOD_MIN_MV 300.0f
-#define HDMI_GOOD_MAX_MV 1200.0f
+/* Share the stock Type-C signal cutoffs. HDMI uses yellow for the original
+ * green OL branch because its per-pin expected ranges are not established. */
+static uint8_t is_ground(float millivolts)
+{
+    float volts = millivolts / 1000.0f;
+    return (double)volts < YCS_RESULT_GROUND_V;
+}
 
 static __attribute__((noinline)) uint16_t reading_color(uint8_t pin,
                                                          float millivolts)
@@ -31,14 +34,17 @@ static __attribute__((noinline)) uint16_t reading_color(uint8_t pin,
     if (!scan_valid) {
         return 0x1107U;
     }
-    if (pin == 17U) {
-        return millivolts < HDMI_GROUND_MV ? 0x2EE8U : 0xFFE0U;
-    }
-    if (millivolts < HDMI_GROUND_MV) {
+    float volts = millivolts / 1000.0f;
+    if (volts >= YCS_RESULT_OVERLOAD_V) {
         return 0xF800U;
     }
-    return millivolts >= HDMI_GOOD_MIN_MV &&
-           millivolts <= HDMI_GOOD_MAX_MV ? 0x2EE8U : 0xFFE0U;
+    if (pin == 17U) {
+        return is_ground(millivolts) ? 0x2EE8U : 0xFFE0U;
+    }
+    if (is_ground(millivolts)) {
+        return 0xF800U;
+    }
+    return volts > YCS_RESULT_OPEN_V ? 0xFFE0U : 0x2EE8U;
 }
 
 /* Keep the contact map callable for independent binary-level verification. */
@@ -70,7 +76,7 @@ static void reading_text(float millivolts, char out[5])
         out[3] = '-'; out[4] = '-';
         return;
     }
-    if (millivolts > 2300.0f) {
+    if (millivolts / 1000.0f > YCS_RESULT_OPEN_V) {
         out[0] = ' '; out[1] = 'O'; out[2] = 'L';
         out[3] = ' '; out[4] = ' ';
         return;
@@ -111,7 +117,7 @@ void ycs_hdmi_draw(void)
             uint8_t n = 0U;
             reading_text(millivolts, reading);
             uint8_t open = reading[1] == 'O' && reading[2] == 'L';
-            if (scan_valid && millivolts < HDMI_GROUND_MV) {
+            if (scan_valid && is_ground(millivolts)) {
                 display[0] = ' ';
                 display[1] = 'G';
                 display[2] = 'N';

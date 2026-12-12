@@ -2,6 +2,7 @@
 #include "ycs_battery.h"
 #include "ycs_lcd.h"
 #include "ycs_signal_select.h"
+#include "ycs_result_thresholds.h"
 #include "ycs_connector_art.inc"
 
 static const char *const type_c_labels[24] = {
@@ -55,14 +56,14 @@ static void draw_result(uint16_t x, uint16_t y, float millivolts,
     char numeric[6];
     uint16_t background;
     float volts = millivolts / 1000.0f;
-    if (volts >= 10.0f) {
+    if (volts >= YCS_RESULT_OVERLOAD_V) {
         label = " OL  ";
         background = red;
-    } else if (volts > 2.3f) {
+    } else if (volts > YCS_RESULT_OPEN_V) {
         label = " OL  ";
         background = rule == OL_RED ? red : green;
-    } else if ((rule == LOW_GND && volts < 0.4f) ||
-               (rule == TYPE_C_SIGNAL && (double)volts < 0.1)) {
+    } else if ((rule == LOW_GND && volts < YCS_RESULT_GROUND_SENSE_V) ||
+               (rule == TYPE_C_SIGNAL && (double)volts < YCS_RESULT_GROUND_V)) {
         label = " GND ";
         background = red;
     } else {
@@ -73,7 +74,7 @@ static void draw_result(uint16_t x, uint16_t y, float millivolts,
              * its sub-0.1 V branch already selected red GND above. */
             background = green;
         } else {
-            background = volts < 0.1f ? red : green;
+            background = volts < (float)YCS_RESULT_GROUND_V ? red : green;
         }
     }
     ycs_lcd_draw_text(x, y, label, 16U, 0U, background);

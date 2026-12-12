@@ -51,10 +51,11 @@ This adapter maps a male HDMI connector to a female USB-C connector for
 diode-style pin checks; it is not a video converter. The user reports that the
 adapter works with their original YCS tester. The new page labels all 19 HDMI
 pins and displays the reconstructed Type-C scan values without making a
-pass/fail judgment. Provisional colors mark 0.30–1.20 V green, readings
-outside that band yellow, and readings below 0.10 V on non-ground pins red.
+pass/fail judgment. HDMI uses the recovered Type-C cutoffs: signal pins below
+0.10 V show red `GND`, readings through 2.3 V show green numbers, `OL` from
+above 2.3 V to below 10 V is yellow, and `OL` at 10 V or higher is red.
 HDMI pin 17 is the expected ground pin: below 0.10 V is green there, and other
-readings are yellow. Four pins share one scan value; this limitation is
+readings below 10 V are yellow. Four pins share one scan value; this limitation is
 documented in the hardware notes. The contact map, electrical stimulus, and
 physical behavior still need validation on the device.
 See [HDMI diagnostic evidence and limits](hardware/hdmi-breakout.md).
