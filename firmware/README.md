@@ -296,19 +296,20 @@ write-enabled image is saved separately as `prototype_prefwrite.elf` and
 `prototype_prefwrite.bin`; the default `prototype` image remains read-only.
 The original rollover drops menu settings IDs 5–9. See
 [preference evidence](../hardware/preferences.md).
-The top-level Type-C →
+The original top-level Type-C →
 Lightning → Supply Monitor → Settings
 rotation and reverse direction come from the recovered event and draw tables
 at SRAM `0x1FFF8064` and `0x1FFF8174`, plus handlers `0x1CFFC`, `0x1665C`,
-and `0x170EC`. The physical direction of a particular rotary movement still
-needs observation. Startup dispatches to TailDetec or PowerDetec from saved
+and `0x170EC`. The prototype inserts HDMI between Type-C and Lightning. The
+user reports scrolling through Type-C, HDMI, Lightning, and Settings on the
+flashed unit. Startup dispatches to TailDetec or PowerDetec from saved
 preference ID 7, following the original `0x18CB8` path.
 The settings, display, shutdown, rotation, default home, language, and reset
 menus now select original Simplified Chinese or English labels according to
 preference ID 5. The About page retains its original bilingual branding.
 The rotation choice now applies the original `0x156EC` policy: Settings remain
 upright, Auto turns the Lightning home page 180 degrees, and manual 180 degrees
-turns each of the three home pages.
+turns the three original home pages and the inserted HDMI page.
 `python recovered/compare_lcd_rotation.py` executes original `0x15C90` /
 `0x1589C` and the rebuilt LCD functions in Thumb emulation. Both rotations
 produce identical command and data streams for four display windows, including
@@ -358,7 +359,12 @@ Lightning modes, scans on a connection change, and overlays these results.
 `python firmware/test_app_connector_loop.py` executes two compiled main-loop
 passes with one persistent Type-C connection and confirms a single ordered
 scan and result draw.
-The circuit drive pins and display output have not been tested on the device.
+The user reports that the display presents these pages and that pressing the
+rotary control with a connector attached shows `Test` and then a reading.
+With no connector attached, a press produces no visible test result. This
+matches the prototype's connection-change scan gate; numerical accuracy and
+pin routing still need device measurement. See the
+[first device trial](../hardware/trial-2026-12-11.md).
 `python firmware/test_connector_scan.py` runs the compiled driven scans in a
 Thumb emulator with GPIO, ADC, and delay calls intercepted. It checks the
 Type-C and Lightning phase order, sample-to-slot mapping, float conversion,

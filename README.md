@@ -13,10 +13,13 @@ unit.
 > [!IMPORTANT]
 > [`prototype-unverified.bin`](artifacts/prototype-unverified.bin) was installed
 > on one test unit on 2026-12-11. The bootloader acknowledged all 179 blocks,
-> and the new application passed USB identity and ping checks. The physical
-> display, controls, connector scans, and measurements remain unverified.
+> and the new application passed USB identity and ping checks. The user
+> reports working Type-C, HDMI, and Lightning pages, rotary navigation,
+> rotation, and connected test readouts on that unit. Measurement accuracy
+> and HDMI pin mapping remain unverified.
 > The bootloader is missing from the supplied image, and no full-flash backup
 > exists for the test unit. This build has no verified USB update re-entry path.
+> See the [first device trial](hardware/trial-2026-12-11.md).
 
 ## Emulator screenshots
 
