@@ -7,14 +7,16 @@ Mozzwald HDMI breakout adapter.
 This repository contains the supplied `Tail-YCS.bin` application image, its
 decompiled representation, and buildable modules reconstructed from it. The
 original application source and the device's bootloader are not present.
-The goal is to recreate a working replacement and test it on the connected
-HC32F460KETA unit.
+The goal is to recreate a working replacement and test it on an HC32F460KETA
+unit.
 
 > [!IMPORTANT]
-> The rebuilt firmware has **not been installed or validated on hardware**.
-> [`prototype-unverified.bin`](artifacts/prototype-unverified.bin) is an offline
-> build, not a verified update. The original bootloader is missing from the
-> supplied image, and no full-flash backup exists for the test unit.
+> [`prototype-unverified.bin`](artifacts/prototype-unverified.bin) was installed
+> on one test unit on 2026-12-11. The bootloader acknowledged all 179 blocks,
+> and the new application passed USB identity and ping checks. The physical
+> display, controls, connector scans, and measurements remain unverified.
+> The bootloader is missing from the supplied image, and no full-flash backup
+> exists for the test unit. This build has no verified USB update re-entry path.
 
 ## Emulator screenshots
 
@@ -33,9 +35,9 @@ Individual pages: [Type-C](docs/screenshots/type-c.png),
 [Lightning](docs/screenshots/lightning.png),
 and [Supply Monitor](docs/screenshots/supply-monitor.png).
 
-## HDMI diagnostic page (offline prototype)
+## HDMI diagnostic page (experimental prototype)
 
-The offline prototype now includes an HDMI pin-diagnostic page using the
+The prototype includes an HDMI pin-diagnostic page using the
 [Mozzwald HDMI breakout adapter](https://mozzwald.com/product/hdmi2usbc-mechanic-t-824/).
 This adapter maps a male HDMI connector to a female USB-C connector for
 diode-style pin checks; it is not a video converter. The user reports that the
@@ -43,8 +45,7 @@ adapter works with their original YCS tester. The new page labels all 19 HDMI
 pins and displays the reconstructed Type-C scan values without making a
 pass/fail judgment. Four pins share one scan value; this limitation is
 documented in the hardware notes. The contact map, electrical stimulus, and
-physical behavior still need validation before this replacement firmware can
-be used on the device.
+physical behavior still need validation on the device.
 See [HDMI diagnostic evidence and limits](hardware/hdmi-breakout.md).
 
 ## Current results
@@ -60,17 +61,18 @@ See [HDMI diagnostic evidence and limits](hardware/hdmi-breakout.md).
   photographed Settings hierarchy and original About artwork, static Type-C and Lightning diagrams,
   reconstructed connector classification, ADC scan sequences, and connector
   result overlays, a read-only original preference log parser, and HDSC
-  driver source. Two offline-only images link at `0xE000`: an integration
+  driver source. Two images link at `0xE000`: an integration
   prototype with Type-C, HDMI pin view, Lightning, Supply Monitor, RAM-only Settings
   navigation, USB telemetry, an auto shutdown timer, a button tone, and
   low-battery warning and shutdown paths, plus a USB information probe.
   The offline linker checks that no loadable image bytes enter the missing
   bootloader region below `0xE000`.
-  Neither is a usable replacement yet.
-- [Host protocol](protocol/README.md): information query, update block frames,
-  and offline boot entry packet construction. The information query was
-  checked against the connected unit. Loaded Supply Monitor frames matched
-  the displayed voltage and current. No boot entry or flash write was sent.
+  The integration prototype has passed a USB startup check on one test unit;
+  its other hardware functions remain unverified.
+- [Host protocol](protocol/README.md): information query, boot-mode ping,
+  and update block frames. The connected bootloader acknowledged the
+  183,164-byte image and all 179 blocks. The replacement application then
+  answered USB identity and ping with the original chip ID and version.
 - [Board evidence](hardware/README.md): front/back photographs, screen photos,
   recovered pins, [memory map](hardware/memorymap.md),
   [USB reconstruction](hardware/usb-reconstruction.md),
@@ -78,6 +80,8 @@ See [HDMI diagnostic evidence and limits](hardware/hdmi-breakout.md).
   [connector result evidence](hardware/connector-results.md),
   [shutdown timer and power control](hardware/shutdown-timer.md),
   [debug and recovery plan](hardware/debug-and-recovery.md). The
+  [first direct USB trial](hardware/trial-2026-12-11.md) records the live
+  boot-mode check, 179 acknowledgements, and postflash USB result. The
   [backup verifier](hardware/verify_flash_backup.py) checks two full raw SWD
   readbacks or complete manufacturer ISP HEX uploads, the bootloader vectors,
   and an exact application match before any flash test. The guarded SWD restore

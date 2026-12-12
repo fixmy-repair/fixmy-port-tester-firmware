@@ -35,9 +35,10 @@ def choose_port(explicit: str | None) -> str:
 
 
 def identify(payload: bytes) -> dict:
-    if len(payload) != 92 or payload[:4] != b"YCS\0" or \
+    brand = payload[:0x18].split(b"\0", 1)[0]
+    if len(payload) != 92 or brand not in (b"YCS", b"Qianli") or \
        payload[0x18:0x1D] != b"Tail\0" or \
-       payload[0x30:0x36] != b"Y10.0\0" or \
+       payload[0x30:0x36] not in (b"Y10.0\0", b"Q10.0\0") or \
        payload[0x40:0x43] != b"24\0":
         raise ValueError("USB information record has unexpected fixed fields")
     version = payload[0x38:0x40].split(b"\0", 1)[0].decode("ascii")
@@ -105,7 +106,8 @@ def main() -> None:
             expected = json.loads(args.baseline.read_text(encoding="utf-8"))
             if record != expected:
                 raise ValueError("USB version or chip identifier differs from baseline")
-        query_ping(port)
+        if query_ping(port).payload != b"OY":
+            raise ValueError("Device is in boot/update mode, not running the application")
         if args.record_baseline:
             args.record_baseline.parent.mkdir(parents=True, exist_ok=True)
             with args.record_baseline.open("x", encoding="utf-8") as file:

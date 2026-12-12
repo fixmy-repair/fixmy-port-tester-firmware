@@ -1,8 +1,8 @@
 """Direct YCS Tail firmware transfer over USB CDC, without mAi.exe.
 
 This is an experimental live writer. It requires an exclusive COM port and
-observes a USB disconnect/reconnect after the application boot-entry command
-before it will send any firmware data. The bootloader is absent from the
+confirms the bootloader's ``UY`` ping before sending any firmware data. The
+bootloader is absent from the
 supplied BIN, so its application write address cannot be independently read
 back through this protocol.
 """
@@ -20,6 +20,7 @@ from serial.tools import list_ports
 
 from .frame import Frame, HOST_MARKER, decode_exact
 from .query_info import query_info
+from .query_ping import query_ping
 from .transfer import BLOCK_SIZE, build_block_frame, build_enter_boot_frame, build_size_frame
 
 
@@ -84,19 +85,18 @@ def expect_ack(device: serial.Serial, command: int, index: int, seconds: float) 
         raise RuntimeError(f"device rejected command {command}, block {index}: {reply.payload!r}")
 
 
-def wait_for_boot_port(old_port: str, seconds: float = 30.0) -> str:
+def wait_for_boot_mode(old_port: str, seconds: float = 30.0) -> str:
     deadline = time.monotonic() + seconds
-    saw_disconnect = False
     while time.monotonic() < deadline:
-        ports = matching_ports()
-        if old_port not in ports:
-            saw_disconnect = True
-        elif saw_disconnect:
-            return old_port
-        if saw_disconnect and ports:
-            return sorted(ports)[0]
-        time.sleep(0.02)
-    raise TimeoutError("USB disconnect/reconnect was not observed; no firmware data was sent")
+        ports = [old_port] + sorted(matching_ports() - {old_port})
+        for candidate in ports:
+            try:
+                if query_ping(candidate).payload == b"UY":
+                    return candidate
+            except (serial.SerialException, TimeoutError, ValueError):
+                pass
+        time.sleep(0.05)
+    raise TimeoutError("Tail boot/update mode was not observed; no firmware data was sent")
 
 
 def flash(port: str, image: bytes) -> None:
@@ -104,23 +104,20 @@ def flash(port: str, image: bytes) -> None:
     identity = query_info(port)
     if b"Tail" not in identity.payload:
         raise ValueError("connected application did not identify as a Tail tester")
-    print(f"Confirmed Tail application on {port}; sending boot entry", flush=True)
-
-    with serial.Serial(port, 115200, timeout=0.05, write_timeout=3) as device:
-        device.reset_input_buffer()
-        device.write(build_enter_boot_frame().encode())
-        device.flush()
-    boot_port = wait_for_boot_port(port)
-    print(f"Observed boot USB reconnect on {boot_port}", flush=True)
-
-    # The application also accepts command 8 and command 3, but its command 3
-    # addresses flash from zero. Reject an application still answering info.
-    try:
-        still_app = query_info(boot_port)
-    except (TimeoutError, serial.SerialException):
-        still_app = None
-    if still_app is not None:
-        raise RuntimeError("original application still responds after boot entry; no firmware data was sent")
+    mode = query_ping(port).payload
+    if mode == b"UY":
+        boot_port = port
+        print(f"Confirmed Tail boot/update mode on {port}", flush=True)
+    elif mode == b"OY":
+        print(f"Confirmed Tail application on {port}; sending boot entry", flush=True)
+        with serial.Serial(port, 115200, timeout=0.05, write_timeout=3) as device:
+            device.reset_input_buffer()
+            device.write(build_enter_boot_frame().encode())
+            device.flush()
+        boot_port = wait_for_boot_mode(port)
+        print(f"Confirmed boot/update mode on {boot_port}", flush=True)
+    else:
+        raise RuntimeError(f"unexpected Tail mode {mode!r}; no firmware data was sent")
 
     count = (len(image) + BLOCK_SIZE - 1) // BLOCK_SIZE
     with serial.Serial(boot_port, 115200, timeout=0.05, write_timeout=5) as device:

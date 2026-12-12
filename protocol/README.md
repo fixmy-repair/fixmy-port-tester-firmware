@@ -25,8 +25,11 @@ for the selected model. For model 4, the packet is
 handles model 4/command 2 by writing a boot flag (flash helper `0x12928`
 with value `0x11`), then calling `0x143A4` with address 0. That routine
 disables active peripherals and branches through the bootloader vector table.
-This is a state-changing command and has **not** been sent to the connected
-device. [`build_enter_boot_frame()`](transfer.py) constructs it offline.
+This is a state-changing command. On 2026-12-11 it was sent twice to the
+connected device. Neither attempt produced a reply or an observed USB
+reconnect. A later ping returned `UY`, which the host updater recognizes as
+boot mode; the same COM18 port and information query work in both modes.
+[`build_enter_boot_frame()`](transfer.py) constructs the command.
 
 The updater routine at `0x4AA290` sends model 4, command 3 with a slice of
 at most 1,024 bytes. Header offset 5 holds the zero-based block index,
@@ -44,32 +47,35 @@ bootloader before transfer, so its active flash handler may differ; that
 bootloader is absent from the supplied `.bin`.
 
 The application's own command-3 handler computes flash address
-`block_index * 1024`, beginning at address 0. It is therefore unsuitable as
-proof that the same block stream safely writes a replacement application at
-`0xE000`. The missing bootloader's handling of these frames must be resolved
-before sending an update.
+`block_index * 1024`, beginning at address 0. Sending the block stream there
+could erase the bootloader. The live transfer was gated on the bootloader's
+`UY` mode response and produced a working application USB identity; the exact
+bootloader flash-write implementation has still not been read back.
 
 The experimental [`flash_direct.py`](flash_direct.py) can send the observed
 boot-entry, size, and block frames without the desktop updater. Its dry run
-validates the image; `--write` requires a Tail identity reply, an observed USB
-disconnect/reconnect into the bootloader, no surviving application identity
-reply, and a `Y` acknowledgement for each size or data frame. It stops on an
-unexpected or rejected reply. This is a live writer, not a flash readback or
-restore tool. On 2026-12-11 it passed offline tests but could not be run because
-the Administrator `mAi.exe` process held COM18 exclusively.
+validates the image; `--write` requires a Tail identity reply, a `UY` boot-mode
+ping, and a `Y` acknowledgement for the size and each data frame. It stops on
+an unexpected or rejected reply. This is a live writer, not a flash readback
+or restore tool. On 2026-12-11, the connected bootloader accepted the
+183,164-byte prototype and acknowledged all 179 blocks. It then restarted the
+replacement application, which returned `OY`, `YCS`/`Y10.0`, version
+`0101043`, and the same chip ID as before the flash. The live preflash
+identity was `Qianli`/`Q10.0`, consistent with a branded bootloader or
+application variant. The physical display and measurement paths have not
+yet been checked.
 
 The [information query](query_info.py) sent the updater's model 1, command 4
 request to the connected unit on 2026-12-10 and decoded its 92-byte reply.
 The device emitted a text diagnostic before the binary frame. That live
-response confirmed `YCS`, `Tail`, `Y10.0`, and version `0101043`.
+response confirmed `Qianli`, `Tail`, `Q10.0`, and version `0101043`.
 
 The application dispatcher also handles model 1, command 1 by returning the
 two-byte payload `OY` with the original argument 0 echoed and argument 1 set
 to zero. The reconstructed source now generates this reply. The original
 handler additionally changes two RAM variables whose full purpose remains
-unresolved. On 2026-12-11, [`query_ping.py`](query_ping.py) sent this command
-to the connected original unit on COM18 and received the expected `OY` reply.
-It did not send a boot-entry or flash command.
+unresolved. The live bootloader returned `UY` to the same ping before the
+transfer, and the rebuilt application returned `OY` after it.
 
 The [monitor capture](capture_monitor.py) sends model 4, command 5 with payload
 zero to enable RAM-only telemetry, then sends payload one in a `finally` block
@@ -97,6 +103,6 @@ model 4 commands are boot entry (`2`), flash block write (`3`), telemetry
 toggle (`5`), and file size (`8`). The recovered host update path constructs
 boot entry, size, and write-block frames; none of those functions request a
 flash readback. This does not establish whether the missing bootloader has an
-undocumented read command. The bootloader reconnect sequence, block scheduler,
-and retry policy still need recovery. The packet builders have no firmware
+undocumented read command. The bootloader's readback and retry behavior
+still need recovery. The packet builders have no firmware
 write I/O and cannot flash a device by themselves.

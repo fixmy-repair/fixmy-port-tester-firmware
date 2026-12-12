@@ -3,7 +3,7 @@
 import unittest
 
 from .frame import Frame, DEVICE_MARKER
-from .smoke_test_usb import check_monitor_frames
+from .smoke_test_usb import check_monitor_frames, identify
 
 
 def sample(voltage_mv: int, current_100ua: int) -> Frame:
@@ -12,6 +12,19 @@ def sample(voltage_mv: int, current_100ua: int) -> Frame:
 
 
 class MonitorAcceptanceTests(unittest.TestCase):
+    def test_original_and_live_brand_identities(self):
+        payload = bytearray(92)
+        payload[0x18:0x1C] = b"Tail"
+        payload[0x30:0x35] = b"Y10.0"
+        payload[0x38:0x3F] = b"0101043"
+        payload[0x40:0x42] = b"24"
+        payload[0x44:0x5C] = b"0123456789ABCDEF01234567"
+        for brand, model in ((b"YCS", b"Y10.0"),
+                             (b"Qianli", b"Q10.0")):
+            payload[:0x18] = brand.ljust(0x18, b"\0")
+            payload[0x30:0x38] = model.ljust(8, b"\0")
+            self.assertEqual(identify(bytes(payload))["version"], "0101043")
+
     def test_loaded_readings_match_screen_with_small_jitter(self):
         frames = [sample(4948, 1700), sample(4954, 1740), sample(4951, 1720)]
         self.assertEqual(check_monitor_frames(frames, 4.951, 0.172, 0.01, 0.005),

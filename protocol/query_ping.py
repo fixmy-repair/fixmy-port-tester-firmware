@@ -1,7 +1,7 @@
 """Check the connected Tail Plug's non-flash model-1 ping reply.
 
 Usage: python -m protocol.query_ping COM18
-The original handler at 0x1248C returns ``OY`` and resets a RAM timer.
+The application returns ``OY``; the live bootloader returns ``UY``.
 """
 
 import argparse
@@ -43,7 +43,7 @@ def query_ping(port: str, baudrate: int = 115200) -> Frame:
                 except ValueError:
                     continue
                 if (response.model, response.command) == (1, 1):
-                    if response.payload != b"OY":
+                    if response.payload not in (b"OY", b"UY"):
                         raise ValueError(f"Unexpected ping payload {response.payload!r}")
                     return response
         raise TimeoutError("No valid Tail Plug ping reply")

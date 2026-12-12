@@ -96,8 +96,9 @@ matching the original callback code. It is strong evidence for using the
 vendor USB middleware, but the example's UART bridge is not the Tail protocol.
 
 A read-only model 1, command 4 query on the connected unit returned a 92-byte
-payload. Its fixed fields appear at offsets `0x00` (`YCS`, 24 bytes), `0x18`
-(`Tail`, 24 bytes), `0x30` (`Y10.0`, 8 bytes), `0x38` (`0101043`, 8 bytes), and
+payload. The live unit reports `Qianli` at offset `0x00` and `Q10.0` at
+`0x30`; the supplied `Tail-YCS.bin` instead contains `YCS` and `Y10.0`.
+Both use `Tail` at `0x18` (24 bytes), `0101043` at `0x38` (8 bytes), and
 `0x40` (`24`, four bytes). The final 24 bytes vary with the unit and should be
 generated from its hardware identifiers, rather than copied from this capture.
 Image `0x13140` reads the three 32-bit EFM unique-ID registers through the
@@ -108,7 +109,9 @@ big-endian order as uppercase hexadecimal. This is implemented in
 The command dispatcher at `0x1248C` has a firmware block handler (model 4,
 command 3) that erases/programs flash starting at address zero. The supplied
 application starts at `0xE000` and does not include the lower bootloader
-region. Sending update commands without a complete bootloader image and
-recovery path can erase the code needed to restore the device. The current
-`build/firmware/prototype.bin` is an offline linkage experiment and is not
-an installation candidate.
+region. Sending a block stream to the application handler could erase the
+bootloader. On 2026-12-11, the live `UY` boot-mode ping was confirmed before
+sending the prototype image. The bootloader acknowledged all 179 blocks, and
+the replacement application returned `OY` with the original chip ID. The
+bootloader remains unbacked-up, and the display, controls, and measurements
+still need physical validation.

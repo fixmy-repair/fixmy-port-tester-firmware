@@ -41,8 +41,8 @@ and rebuilt encoders with the same synthetic chip ID. Their 92-byte identity
 and two-byte ping payloads, plus the ping counter transition, match for three
 request arguments each. The rebuilt frame headers and XORs are checked as
 well. The connected original device also returned `OY` to a non-flash ping on
-COM18 using `python -m protocol.query_ping COM18`; the rebuilt handler remains
-untested on the device.
+COM18 using `python -m protocol.query_ping COM18`. After the hardware trial,
+the rebuilt handler returned `OY` on that port.
 
 Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File firmware\build.ps1`
 from the repository root to compile the module with Arm GCC. This produces
@@ -134,8 +134,8 @@ screen clear, and display-on order. Call
 also configures but disables DMA1 channel 0; its fixed RAM source address and
 SPI1 trigger are reproduced for analysis. The supplied application's only
 `DMA_Cmd` call disables this channel, so the reconstruction leaves it disabled.
-The display controller part number
-is not yet identified, and no replacement firmware has been run on the board.
+The display controller part number is not yet identified. The replacement
+firmware has started on the board, but the physical display is not yet checked.
 Run `python firmware/render_settings_emulated.py all` after linking the
 prototype to render all eight photographed Settings and submenu pages from
 compiled Thumb code. The contact sheet is `build/menu-emulated-contact.png`.
@@ -165,7 +165,7 @@ languages. It executes the original floating-point instructions and substitutes
 a fixed zero string at its formatter call. The comparison now traces each
 base renderer alone, including text call order, since the original writes
 `0.000` in all three large fields immediately on page entry.
-The offline prototype waits for the 51-tick monitor gate before its first
+The prototype waits for the 51-tick monitor gate before its first
 power-monitor sample and ADC reads of channels 12, 11, 10, and 13 for D+, D−,
 CC1, and CC2; the application uses `3.3 / 4096` volts per ADC count. It reads
 the on-chip OTS at that gate with the original `737272.75` slope and `27.55`
@@ -353,7 +353,7 @@ The original transition overlay
 and behavior on connector removal
 are recorded in [connector result evidence](../hardware/connector-results.md).
 The connector renderers are reached through the reconstructed top-level
-navigation. The offline prototype now calls the detector in Type-C and
+navigation. The prototype now calls the detector in Type-C and
 Lightning modes, scans on a connection change, and overlays these results.
 `python firmware/test_app_connector_loop.py` executes two compiled main-loop
 passes with one persistent Type-C connection and confirms a single ordered
@@ -394,7 +394,7 @@ multiplexer positions; Lightning uses PB14 with ADC7. The original conversion
 is `raw × 3.3 / 4096 × 1000` millivolts. The Type-C slot-18 average also
 subtracts a `0.2 mV` offset only when above that threshold, matching the
 original soft-float branch. The three drive pins are initialized
-as in `0x15118`. The offline prototype now calls this module; external
+as in `0x15118`. The prototype now calls this module; external
 routing remains unverified.
 `python recovered/compare_channel_select.py` executes original `0x1C708`
 and `0x1D114` alongside the rebuilt channel and mode selectors in Thumb
@@ -477,26 +477,28 @@ routine and another 301 consecutive current-register values.
 
 ### YCS USB updater status
 
-`build/firmware/prototype.bin` is an **offline format candidate, not a
-flash-ready update**. The current 183,164-byte raw image has valid application
-vectors for base `0xE000` and fits in 179 of the updater's observed 1,024-byte
-blocks. These checks establish framing and linkage, not the missing
-bootloader's write destination or the board's ability to run the image.
+The 183,164-byte `build/firmware/prototype.bin` has valid application vectors
+for base `0xE000` and fits in 179 of the updater's observed 1,024-byte blocks.
+On 2026-12-11, the connected unit's bootloader acknowledged all 179 blocks
+and restarted the replacement application. Its USB identity and ping passed
+a live smoke test with the original chip ID and version. This verifies only
+the update transfer and basic USB startup, not the other hardware functions.
 
 The trial application's USB loop does not handle model 4/command 2, which the
 YCS updater uses to enter the bootloader. If installed, this build has no
 verified path back into the YCS update flow. The bootloader below `0xE000` is
 absent from the supplied `Tail-YCS.bin`, and there is no full-flash backup or
-verified restore path for the connected device. Do not select this candidate
-in the YCS updater. A deployment build requires a full-flash backup and restore
-check, a verified bootloader entry path, and physical board validation.
+verified restore path for the connected device. Do not treat this hardware
+trial as a validated release. Further deployment requires a full-flash backup
+and restore check, a verified bootloader re-entry path, and physical board
+validation.
 
 Run `./firmware/link_prototype.ps1` to compile and link
 [`prototype_main.c`](src/prototype_main.c) with the current modules. The
 [startup](src/startup.S) and [linker script](linker.ld) reproduce the
 application base, 160-word vector table, and initial stack pointer from the
 supplied image. The resulting `build/firmware/prototype.elf` and `.bin` are
-**not ready to install**: the entry function initializes the recovered
+an experimental hardware trial: the entry function initializes the recovered
 interfaces, draws the saved home page, samples the power monitor at about
 2 Hz, refreshes displayed values at the same cadence, and polls buttons. It
 also starts
@@ -504,7 +506,7 @@ USB CDC, responds to the original information query, and emits model 4,
 command 5 telemetry when requested. It navigates the photographed Settings
 submenus using RAM-only choices. Static analysis does not establish that the
 reconstructed peripheral setup or transitions work on the physical board;
-none of this build has run on the device.
+only USB startup has been checked on the device.
 The main loop now follows original `0x1D744` call order: battery refresh,
 connector detection and scan, monitor update, button polling, USB receive,
 button dispatch, then telemetry. This preserves the priority of the original
