@@ -14,11 +14,12 @@ loop does not support the YCS updater's boot-entry command, and the original
 bootloader has not been backed up. See [firmware status](../firmware/README.md#ycs-usb-updater-status)
 and [hardware recovery plan](../hardware/debug-and-recovery.md).
 
-`next-trial-unverified.bin` is the newer 186,996-byte application build,
-SHA256 `ff54e31860183f42119c645dd32b287f30bf53ab32bb8ef7decf2d2c7f1f9f60`.
-It adds the USB boot-entry handler, one-contact scan trigger, explicit
-press-to-retest, and HDMI colors based on Type-C voltage cutoffs. It passes the offline
-build and targeted compiled-emulator checks. It has **not** been installed or
-tested on hardware. Its USB boot-entry path writes preference ID 1 in the
-bootloader region before resetting; verify a complete flash backup and
-restore path before any device trial.
+`next-trial-unverified.bin` is the newer 187,380-byte application build,
+SHA256 `971155af7a87d7ad55f7e3b0aefb2dd5ea06b1bab8f85d244fc07a039d8cf3c7`.
+It adds the USB boot-entry handler and a confirmed Settings → Update Mode
+action, one-contact scan trigger, press-to-retest, HDMI colors based on Type-C
+cutoffs, retained readings after unplug and page changes, and an experimental
+faster scan profile. The offline build and targeted emulator checks pass. It
+has **not** been installed or tested on hardware. Boot entry requires a working
+bootloader below `0xE000`; the supplied BIN does not contain that bootloader.
+Both USB and Settings boot entry write preference ID 1 = `0x11` before reset.

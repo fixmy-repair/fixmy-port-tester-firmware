@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
+STOCK_TIMING = "--stock" in sys.argv
 sys.path.insert(0, str(ROOT / "build" / "tools"))
 from unicorn import Uc, UC_ARCH_ARM, UC_MODE_MCLASS, UC_MODE_THUMB, UC_HOOK_CODE  # noqa: E402
 from unicorn.arm_const import (  # noqa: E402
@@ -84,9 +85,12 @@ call("ycs_connector_scan_type_c", OUT)
 assert not read_values
 assert [item[1] for item in only("select")] == [*range(7), *range(7), 3, 6, 2, 2, 2, 2]
 assert [item[1] for item in only("adc")] == [6] * 16 + [6, 7] * 4
-assert [item[1] for item in only("delay")] == [500, *([50] * 7), 400,
-                                                *([50] * 7), 400, 100, 100,
-                                                *([50] * 4)]
+start, switch, channel, aux, activity = (
+    (500, 400, 50, 100, 5) if STOCK_TIMING else (250, 200, 25, 50, 3)
+)
+assert [item[1] for item in only("delay")] == [start, *([channel] * 7), switch,
+                                                *([channel] * 7), switch, aux, aux,
+                                                *([channel] * 4)]
 assert [item for item in events if item[0] in ("low", "high")] == [
     ("low", 0, 0x100), ("high", 0, 0x100),
     ("low", 1, 0x8000), ("high", 1, 0x8000),
@@ -117,7 +121,7 @@ call("ycs_connector_scan_lightning", OUT)
 assert not read_values
 assert [item[1] for item in only("select")] == list(range(7))
 assert [item[1] for item in only("adc")] == [7] * 7
-assert [item[1] for item in only("delay")] == [500, *([50] * 7)]
+assert [item[1] for item in only("delay")] == [start, *([channel] * 7)]
 assert [item for item in events if item[0] in ("low", "high")] == [
     ("low", 1, 0x4000), ("high", 1, 0x4000),
 ]
@@ -143,6 +147,7 @@ for state, expected in ((1, 1), (2, 2)):
                           for index in range(21)]
         assert call("ycs_connector_detect_activity", state) == expected, (state, grounded_index)
         assert not read_values
+        assert [item[1] for item in only("delay")] == [activity] * 42
 events.clear()
 read_values[:] = [4095] * 21
 assert call("ycs_connector_detect_activity", 1) == 0
@@ -150,4 +155,5 @@ events.clear()
 read_values[:] = [3500] + [4095] * 20
 assert call("ycs_connector_detect_activity", 2) == 0
 assert call("ycs_connector_detect_activity", 3) == 0
-print("Compiled connector scans match original phases and detection thresholds")
+print("Compiled connector scans match phase order and detection thresholds",
+      "with stock timing" if STOCK_TIMING else "with fast timing")

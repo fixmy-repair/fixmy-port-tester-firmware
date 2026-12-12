@@ -66,8 +66,8 @@ assert passes == 3, passes
 loop = events[events.index("ycs_timer_take_refresh"):]
 transition = (
     "ycs_connector_detect_activity", "ycs_connectors_draw_test",
-    "ycs_connector_scan_type_c", "ycs_menu_select_connector",
-    "ycs_menu_draw", "ycs_connectors_draw_type_c_results",
+    "ycs_connector_scan_type_c", "ycs_connectors_store_type_c",
+    "ycs_hdmi_set_scan", "ycs_menu_select_connector", "ycs_menu_draw",
 )
 positions = [loop.index(name) for name in transition]
 assert positions == sorted(positions), loop

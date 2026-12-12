@@ -216,23 +216,21 @@ void ycs_app_main(void)
                     ycs_connectors_draw_test();
                 }
                 ycs_connector_scan_type_c(&type_c_scan);
+                ycs_connectors_store_type_c(&type_c_scan);
                 ycs_hdmi_set_scan(&type_c_scan);
                 ycs_menu_select_connector(connector);
                 if (lcd_ready) {
                     ycs_menu_draw();
-                    if (!ycs_menu_hdmi_active()) {
-                        ycs_connectors_draw_type_c_results(&type_c_scan);
-                    }
                 }
             } else if (connector == YCS_CONNECTOR_LIGHTNING) {
                 if (lcd_ready) {
                     ycs_connectors_draw_test();
                 }
                 ycs_connector_scan_lightning(&lightning_scan);
+                ycs_connectors_store_lightning(&lightning_scan);
                 ycs_menu_select_connector(connector);
                 if (lcd_ready) {
                     ycs_menu_draw();
-                    ycs_connectors_draw_lightning_results(&lightning_scan);
                 }
             } else {
                 /* Keep the last result visible after a probe is lifted. */
@@ -332,6 +330,10 @@ void ycs_app_main(void)
                     retest_requested = 1U;
                 }
                 ycs_menu_handle(event);
+                if (ycs_menu_take_update_request() != 0U &&
+                    enter_usb_update_mode() == 0U) {
+                    ycs_menu_update_failed();
+                }
                 if (!was_hdmi && ycs_menu_hdmi_active()) {
                     previous_connector = YCS_CONNECTOR_NONE;
                 }

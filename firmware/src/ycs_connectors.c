@@ -5,6 +5,38 @@
 #include "ycs_result_thresholds.h"
 #include "ycs_connector_art.inc"
 
+static ycs_type_c_scan_t saved_type_c;
+static ycs_lightning_scan_t saved_lightning;
+static uint8_t type_c_valid;
+static uint8_t lightning_valid;
+
+static void copy_type_c(ycs_type_c_scan_t *target,
+                        const ycs_type_c_scan_t *source)
+{
+    volatile float *destination = target->millivolts;
+    for (uint8_t i = 0U; i < 19U; ++i) {
+        destination[i] = source->millivolts[i];
+    }
+}
+
+void ycs_connectors_store_type_c(const ycs_type_c_scan_t *scan)
+{
+    if (scan != 0) {
+        copy_type_c(&saved_type_c, scan);
+        type_c_valid = 1U;
+    }
+}
+
+void ycs_connectors_store_lightning(const ycs_lightning_scan_t *scan)
+{
+    if (scan != 0) {
+        for (uint8_t i = 0U; i < 7U; ++i) {
+            saved_lightning.millivolts[i] = scan->millivolts[i];
+        }
+        lightning_valid = 1U;
+    }
+}
+
 static const char *const type_c_labels[24] = {
     " GND", "RX1+", "RX1-", "VBUS", "SBU2", " D- ", " D+ ", " CC2",
     "VBUS", "TX2-", "TX2+", " GND", "GND ", "TX1+", "TX1-", "VBUS",
@@ -108,6 +140,13 @@ void ycs_connectors_draw_type_c(void)
     }
     draw_next();
     ycs_battery_draw();
+    if (type_c_valid != 0U) {
+        /* The stock renderer adds a small bias in place. Redraw from a copy
+         * so that repeated page visits cannot accumulate the bias. */
+        ycs_type_c_scan_t displayed;
+        copy_type_c(&displayed, &saved_type_c);
+        ycs_connectors_draw_type_c_results(&displayed);
+    }
 }
 
 void ycs_connectors_draw_lightning(void)
@@ -124,6 +163,9 @@ void ycs_connectors_draw_lightning(void)
     }
     draw_next();
     ycs_battery_draw();
+    if (lightning_valid != 0U) {
+        ycs_connectors_draw_lightning_results(&saved_lightning);
+    }
 }
 
 void ycs_connectors_draw_type_c_results(ycs_type_c_scan_t *scan)
@@ -162,7 +204,8 @@ void ycs_connectors_draw_type_c_results(ycs_type_c_scan_t *scan)
     ycs_lcd_draw_text(44U, 233U, " GND ", 16U, 0U, 0x2EE8U);
 }
 
-void ycs_connectors_draw_lightning_results(const ycs_lightning_scan_t *scan)
+__attribute__((noinline)) void ycs_connectors_draw_lightning_results(
+    const ycs_lightning_scan_t *scan)
 {
     static const uint8_t index[7] = {5U, 4U, 3U, 2U, 1U, 0U, 6U};
     static const result_rule_t rules[7] = {

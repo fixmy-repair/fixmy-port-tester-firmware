@@ -1,4 +1,4 @@
-param([switch]$UsbProbe, [switch]$AllowPrefFlashWrites)
+param([switch]$UsbProbe, [switch]$AllowPrefFlashWrites, [switch]$StockScanTiming)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $output = Join-Path $root '..\build\firmware'
@@ -7,7 +7,7 @@ $objcopy = 'C:\Program Files (x86)\GNU Arm Embedded Toolchain\10 2021.10\bin\arm
 $objdump = 'C:\Program Files (x86)\GNU Arm Embedded Toolchain\10 2021.10\bin\arm-none-eabi-objdump.exe'
 $prefFlashDefine = if ($AllowPrefFlashWrites) { '-DYCS_ALLOW_PREF_FLASH_WRITES=1' } else { '-DYCS_ALLOW_PREF_FLASH_WRITES=0' }
 
-& (Join-Path $root 'build.ps1') -AllowPrefFlashWrites:$AllowPrefFlashWrites
+& (Join-Path $root 'build.ps1') -AllowPrefFlashWrites:$AllowPrefFlashWrites -StockScanTiming:$StockScanTiming
 if ($LASTEXITCODE -ne 0) { throw "Module build failed: $LASTEXITCODE" }
 
 & $compiler -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard `

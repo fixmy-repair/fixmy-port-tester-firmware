@@ -17,6 +17,7 @@ static const setting_row_t rows[] = {
     {"Language", menu_settings_language, settings_language_icon, 22U, 22U},
     {"Reset", menu_settings_reset, settings_reset_icon, 18U, 18U},
     {"About", menu_settings_about, settings_about_icon, 19U, 19U},
+    {"Update Mode", 0, 0, 0U, 0U},
 };
 
 void ycs_settings_draw(uint8_t selected_row, uint8_t language_choice)
@@ -27,17 +28,24 @@ void ycs_settings_draw(uint8_t selected_row, uint8_t language_choice)
                      language_choice == 0U ? menu_settings_title :
                      (const uint8_t *)"SET",
                      16U, 0xFFFFU, 0x0000U);
+    /* Four rows fit above Back. Scroll one row when Update Mode is reached. */
+    uint8_t first = selected_row >= 4U ? 1U : 0U;
     for (uint8_t row = 0U; row < 4U; ++row) {
+        uint8_t index = (uint8_t)(first + row);
         uint16_t y = (uint16_t)(45U + row * 52U);
         ycs_lcd_fill_rect(35U, y, 170U, 50U, background);
-        ycs_lcd_blit_rgb565(55U, (uint16_t)(y + 15U),
-                             rows[row].icon_width, rows[row].icon_height,
-                             rows[row].icon);
-        ycs_lcd_draw_gbk(85U, (uint16_t)(y + 15U),
-                         language_choice == 0U ? rows[row].label_zh :
-                         (const uint8_t *)rows[row].label,
+        if (rows[index].icon != 0) {
+            ycs_lcd_blit_rgb565(55U, (uint16_t)(y + 15U),
+                                 rows[index].icon_width, rows[index].icon_height,
+                                 rows[index].icon);
+        }
+        ycs_lcd_draw_gbk(index == 4U ? 49U : 85U,
+                         (uint16_t)(y + 15U),
+                         language_choice == 0U && rows[index].label_zh != 0 ?
+                         rows[index].label_zh :
+                         (const uint8_t *)rows[index].label,
                          24U, 0xFFFFU, background);
-        if (selected_row == row) {
+        if (selected_row == index) {
             ycs_lcd_fill_rect(35U, y, 171U, 1U, 0xFFFFU);
             ycs_lcd_fill_rect(35U, (uint16_t)(y + 50U), 171U, 1U, 0xFFFFU);
             ycs_lcd_fill_rect(35U, y, 1U, 51U, 0xFFFFU);
@@ -51,7 +59,7 @@ void ycs_settings_draw(uint8_t selected_row, uint8_t language_choice)
                      language_choice == 0U ? menu_back :
                      (const uint8_t *)"Back",
                      16U, 0xFFFFU, background);
-    if (selected_row == 4U) {
+    if (selected_row == 5U) {
         ycs_lcd_fill_rect(70U, 253U, 101U, 1U, 0xFFFFU);
         ycs_lcd_fill_rect(70U, 273U, 101U, 1U, 0xFFFFU);
         ycs_lcd_fill_rect(70U, 253U, 1U, 21U, 0xFFFFU);

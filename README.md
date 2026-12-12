@@ -23,8 +23,9 @@ unit.
 > See the [first device trial](hardware/trial-2026-12-11.md).
 
 The [next unverified build](artifacts/next-trial-unverified.bin) includes USB
-boot entry, single-contact detection, press-to-retest, and provisional HDMI
-colors. It has not been flashed to a device.
+boot entry, a Settings update action with confirmation, single-contact
+detection, press-to-retest, provisional HDMI colors, retained readings after
+unplugging, and faster scan timing. It has not been flashed to a device.
 
 ## Emulator screenshots
 
@@ -37,6 +38,9 @@ simulated. These are offline renders, not live captures from the current build.
 | HDMI pin page | Settings page |
 | --- | --- |
 | ![HDMI pin diagnostics](docs/screenshots/hdmi.png) | ![Settings menu](docs/screenshots/settings.png) |
+
+The new [Update Mode settings row](docs/screenshots/settings-update.png) and
+[confirmation screen](docs/screenshots/update-confirm.png) are emulator previews.
 
 Individual pages: [Type-C](docs/screenshots/type-c.png),
 [HDMI](docs/screenshots/hdmi.png),

@@ -1,9 +1,10 @@
-param([switch]$AllowPrefFlashWrites)
+param([switch]$AllowPrefFlashWrites, [switch]$StockScanTiming)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $output = Join-Path $root '..\build\firmware'
 $compiler = 'C:\Program Files (x86)\GNU Arm Embedded Toolchain\10 2021.10\bin\arm-none-eabi-gcc.exe'
 $prefFlashDefine = if ($AllowPrefFlashWrites) { '-DYCS_ALLOW_PREF_FLASH_WRITES=1' } else { '-DYCS_ALLOW_PREF_FLASH_WRITES=0' }
+$scanTimingDefine = if ($StockScanTiming) { '-DYCS_FAST_SCAN_TIMING=0' } else { '-DYCS_FAST_SCAN_TIMING=1' }
 if (-not (Test-Path -LiteralPath $compiler)) { throw "Compiler not found: $compiler" }
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 & $compiler -std=c11 -Wall -Wextra -Werror -Os -mcpu=cortex-m4 -mthumb `
@@ -154,7 +155,7 @@ if ($LASTEXITCODE -ne 0) { throw "Connector screen compilation failed: $LASTEXIT
     -o (Join-Path $output 'ycs_hdmi.o')
 if ($LASTEXITCODE -ne 0) { throw "HDMI page compilation failed: $LASTEXITCODE" }
 & $compiler -std=c11 -Wall -Wextra -Werror -Os -mcpu=cortex-m4 -mthumb `
-    -mfpu=fpv4-sp-d16 -mfloat-abi=hard -ffreestanding -ffunction-sections -fdata-sections -DHC32F460 `
+    -mfpu=fpv4-sp-d16 -mfloat-abi=hard -ffreestanding -ffunction-sections -fdata-sections -DHC32F460 $scanTimingDefine `
     -I (Join-Path $root 'include') `
     -I (Join-Path $root 'vendor\HDSC\hc32_ddl_soc') `
     -I (Join-Path $root 'vendor\HDSC\hc32_ll_driver\inc') `

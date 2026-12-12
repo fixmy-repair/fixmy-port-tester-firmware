@@ -41,6 +41,20 @@ application flash-block writes. `python firmware/test_app_boot_command.py`
 checks the compiled USB route and `python firmware/test_boot_entry_link.py`
 checks its vector and reset gates. Bootloader entry remains untested on a
 device, and the installed older prototype does not have this handler.
+Settings now includes Update Mode after About. Confirm invokes the same
+bootloader vector and preference gate; Cancel and Back leave the device in the
+application. The screen reports "Boot unavailable" if the gate fails.
+
+The last Type-C, HDMI, and Lightning scan is cached in RAM. Lifting the probe
+and switching pages keeps the measured values on redraw. A fresh scan replaces
+them; restarting the device clears them. `python firmware/test_retained_scan.py`
+checks repeated Type-C redraws without compounding the stock 10 mV display bias.
+The experimental fast timing profile halves the scan wait budget from 2400 to
+1200 ms for Type-C and 850 to 425 ms for Lightning. The activity detector's
+wait budget drops from 210 to 126 ms. GPIO and ADC order and sample counts
+remain unchanged. These timings need comparison with the same physical ports
+before relying on the readings. Build with `-StockScanTiming` on
+`firmware/link_prototype.ps1` to restore the stock-derived waits.
 `python recovered/compare_usb_identity.py` executes the original dispatcher
 and rebuilt encoders with the same synthetic chip ID. Their 92-byte identity
 and two-byte ping payloads, plus the ping counter transition, match for three

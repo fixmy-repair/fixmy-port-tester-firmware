@@ -35,6 +35,10 @@ def encode(page, selected):
         return page + 1
     if page == 11:
         return 34  # New HDMI page has no state in the original 34-entry table.
+    if page == 12:
+        return 36  # New update confirmation page.
+    if page == 3:
+        return 35 if selected == 4 else 8 if selected == 5 else 4 + selected
     return {3: 4, 4: 9, 5: 13, 6: 18, 7: 22, 8: 27,
             9: 31, 10: 30}[page] + selected
 
@@ -115,10 +119,16 @@ if __name__ == "__main__":
                 # The added HDMI page sits between Type-C and Lightning.
                 assert new[0] == 34 and new[1:] == old[1:], (state, event, new)
                 continue
+            if (state, event) in ((7, 3), (8, 3), (8, 1)):
+                # The fifth Settings row is Update Mode; Back moved one slot.
+                expected = 36 if event == 1 else 35 if state == 7 else 8
+                assert new[0] == expected, (state, event, new)
+                assert new[1:] == old[1:], (state, event, old, new)
+                continue
             if old != new:
                 mismatches.append((state, event, old, new))
     if mismatches:
         for mismatch in mismatches:
             print(mismatch)
         raise AssertionError(f"{len(mismatches)} menu event mismatches")
-    print("97 original/rebuilt menu event transitions matched; 2 enter new HDMI page")
+    print("94 original/rebuilt transitions matched; 5 enter added pages")

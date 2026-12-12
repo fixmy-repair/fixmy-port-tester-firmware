@@ -23,5 +23,8 @@ uint8_t ycs_menu_connector_state(void);
 uint8_t ycs_menu_shutdown_minutes(void);
 uint8_t ycs_menu_home_active(void);
 uint8_t ycs_menu_chinese(void);
+/* A confirmed Settings action is consumed by the main loop's boot gate. */
+uint8_t ycs_menu_take_update_request(void);
+void ycs_menu_update_failed(void);
 
 #endif

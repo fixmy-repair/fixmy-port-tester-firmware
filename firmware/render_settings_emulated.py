@@ -77,6 +77,7 @@ MAIN_PAGES = {"type_c": 0, "hdmi": 11, "lightning": 1, "monitor": 2}
 SETTINGS_PAGES = {
     "settings": 3, "display": 4, "shutdown": 5, "rotation": 6,
     "home": 7, "language": 8, "reset": 9, "about": 10,
+    "update_confirm": 12,
 }
 PAGES = {**MAIN_PAGES, **SETTINGS_PAGES}
 
@@ -234,4 +235,5 @@ if __name__ == "__main__":
         sheet.save(output)
         print(output)
     else:
-        print(render(page))
+        selected = int(sys.argv[2]) if len(sys.argv) > 2 else 0
+        print(render(page, selected))

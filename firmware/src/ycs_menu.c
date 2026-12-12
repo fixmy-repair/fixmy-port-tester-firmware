@@ -25,6 +25,7 @@ typedef enum {
     PAGE_RESET,
     PAGE_ABOUT,
     PAGE_HDMI,
+    PAGE_UPDATE_CONFIRM,
 } page_t;
 
 static page_t current_page;
@@ -33,6 +34,8 @@ static uint8_t shutdown_choice = 3U;
 static uint8_t rotation_choice = 2U;
 static uint8_t home_choice;
 static uint8_t language_choice = 1U;
+static uint8_t update_requested;
+static uint8_t update_failed;
 static char display_version[8] = YCS_VERSION_TEXT;
 
 void ycs_menu_set_display_version(const char version[8])
@@ -280,6 +283,15 @@ static void draw_page(void)
                   reset_items, reset_items_zh, 2U, 0xFFU,
                   12U, 210U, 240U);
         break;
+    case PAGE_UPDATE_CONFIRM:
+        draw_list("Update Mode", (const uint8_t *)"Update Mode",
+                  reset_items, reset_items_zh, 2U, 0xFFU,
+                  12U, 210U, 210U);
+        if (update_failed != 0U) {
+            ycs_lcd_draw_text(43U, 213U, "Boot unavailable", 16U,
+                              0xF800U, 0U);
+        }
+        break;
     case PAGE_ABOUT:
         draw_about();
         break;
@@ -289,13 +301,14 @@ static void draw_page(void)
 static uint8_t choice_count(void)
 {
     switch (current_page) {
-    case PAGE_SETTINGS: return 5U;
+    case PAGE_SETTINGS: return 6U;
     case PAGE_DISPLAY: return 4U;
     case PAGE_SHUTDOWN: return 5U;
     case PAGE_ROTATION: return 4U;
     case PAGE_HOME: return 5U;
     case PAGE_LANGUAGE: return 3U;
     case PAGE_RESET: return 3U;
+    case PAGE_UPDATE_CONFIRM: return 3U;
     default: return 1U;
     }
 }
@@ -305,7 +318,8 @@ static void go_back(void)
     if (current_page == PAGE_SETTINGS) {
         current_page = home_choice == 1U ? PAGE_MONITOR : PAGE_TYPE_C;
     } else if (current_page == PAGE_DISPLAY || current_page == PAGE_LANGUAGE ||
-               current_page == PAGE_RESET || current_page == PAGE_ABOUT) {
+               current_page == PAGE_RESET || current_page == PAGE_ABOUT ||
+               current_page == PAGE_UPDATE_CONFIRM) {
         current_page = PAGE_SETTINGS;
     } else {
         current_page = PAGE_DISPLAY;
@@ -318,6 +332,8 @@ void ycs_menu_init(void)
     uint8_t value;
     current_page = PAGE_TYPE_C;
     selected = 0U;
+    update_requested = 0U;
+    update_failed = 0U;
     language_choice = 0U;
     shutdown_choice = 3U;
     home_choice = 0U;
@@ -414,6 +430,19 @@ uint8_t ycs_menu_chinese(void)
     return language_choice == 0U;
 }
 
+uint8_t ycs_menu_take_update_request(void)
+{
+    uint8_t requested = update_requested;
+    update_requested = 0U;
+    return requested;
+}
+
+void ycs_menu_update_failed(void)
+{
+    update_failed = 1U;
+    draw_page();
+}
+
 void ycs_menu_handle(ycs_button_event_t event)
 {
     uint8_t count = choice_count();
@@ -433,9 +462,6 @@ void ycs_menu_handle(ycs_button_event_t event)
                    current_page == PAGE_LIGHTNING ? PAGE_HDMI : PAGE_LIGHTNING;
         }
         if (next != current_page) {
-            if (next == PAGE_HDMI) {
-                ycs_hdmi_clear_scan();
-            }
             current_page = next;
             selected = 0U;
             draw_page();
@@ -471,9 +497,11 @@ void ycs_menu_handle(ycs_button_event_t event)
         } else if (current_page == PAGE_SETTINGS) {
             static const page_t pages[] = {
                 PAGE_DISPLAY, PAGE_LANGUAGE, PAGE_RESET, PAGE_ABOUT,
+                PAGE_UPDATE_CONFIRM,
             };
             current_page = pages[selected];
             selected = 0U;
+            update_failed = 0U;
         } else if (current_page == PAGE_DISPLAY) {
             static const page_t pages[] = {
                 PAGE_SHUTDOWN, PAGE_ROTATION, PAGE_HOME,
@@ -516,6 +544,12 @@ void ycs_menu_handle(ycs_button_event_t event)
                 (void)ycs_prefs_write_byte(5U, 0U);
             }
             go_back();
+        } else if (current_page == PAGE_UPDATE_CONFIRM) {
+            if (selected == 0U) {
+                update_requested = 1U;
+            } else {
+                go_back();
+            }
         } else {
             go_back();
         }

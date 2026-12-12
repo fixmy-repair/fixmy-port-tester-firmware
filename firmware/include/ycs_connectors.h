@@ -12,5 +12,8 @@ void ycs_connectors_draw_test(void);
 /* Result layouts from 0x1C314 and 0x18F18. Pass the corresponding scan. */
 void ycs_connectors_draw_type_c_results(ycs_type_c_scan_t *scan);
 void ycs_connectors_draw_lightning_results(const ycs_lightning_scan_t *scan);
+/* Keep the last measured values available when a probe is lifted or a page redraws. */
+void ycs_connectors_store_type_c(const ycs_type_c_scan_t *scan);
+void ycs_connectors_store_lightning(const ycs_lightning_scan_t *scan);
 
 #endif

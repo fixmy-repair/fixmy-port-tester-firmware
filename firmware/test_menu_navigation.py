@@ -153,4 +153,29 @@ for connector, page in ((1, 0), (2, 1)):
     event(NEXT)
     assert get("current_page") == (2 if page == 1 else 11)
 
+# The added Settings row requires an explicit confirmation. Cancel and Back
+# never request boot entry, and a confirmed request can be consumed only once.
+put("current_page", 3)
+put("selected", 0)
+for _ in range(4):
+    event(NEXT)
+assert get("selected") == 4
+event(PRESS)
+assert get("current_page") == 12
+event(NEXT)
+event(PRESS)
+assert get("current_page") == 3
+assert get("update_requested") == 0
+put("selected", 4)
+event(PRESS)
+assert get("current_page") == 12
+event(PRESS)
+assert get("update_requested") == 1
+uc.reg_write(UC_ARM_REG_SP, 0x1FFFE000)
+uc.reg_write(UC_ARM_REG_LR, 0x70001)
+uc.emu_start(symbols["ycs_menu_take_update_request"] | 1, 0x70000,
+             count=10000)
+assert uc.reg_read(UC_ARM_REG_R0) == 1
+assert get("update_requested") == 0
+
 print("Compiled rotary menu transitions passed")
