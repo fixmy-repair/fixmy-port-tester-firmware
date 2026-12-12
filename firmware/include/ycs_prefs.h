@@ -19,6 +19,10 @@ uint8_t ycs_prefs_version_needs_update(void);
  * sets YCS_ALLOW_PREF_FLASH_WRITES=1 after a full device backup. */
 uint8_t ycs_prefs_write_byte(uint8_t id, uint8_t value);
 
+/* The USB updater's boot-entry command needs only ID 1 = 0x11. This writer
+ * is present independently of the menu-preference write build switch. */
+uint8_t ycs_prefs_write_boot_flag(void);
+
 /* Same gated backend for the seven ASCII digits stored under ID 0. */
 uint8_t ycs_prefs_write_version(const uint8_t version[7]);
 

@@ -95,7 +95,7 @@ except Exception:
 assert uc.reg_read(UC_ARM_REG_PC) == 0x70000
 loop = events[events.index("ycs_timer_take_refresh"):]
 ordered = (
-    "ycs_timer_take_refresh", "ycs_connector_detect", "ycs_buttons_poll",
+    "ycs_timer_take_refresh", "ycs_connector_detect_activity", "ycs_buttons_poll",
     "ycs_usb_take", "ycs_stream_feed", "ycs_command_ping",
     "ycs_usb_send", "ycs_timer_reset_mode", "ycs_power_beep",
     "ycs_timer_note_button", "ycs_menu_handle", "ycs_timer_take_telemetry",

@@ -18,14 +18,19 @@ unit.
 > rotation, and connected test readouts on that unit. Measurement accuracy
 > and HDMI pin mapping remain unverified.
 > The bootloader is missing from the supplied image, and no full-flash backup
-> exists for the test unit. This build has no verified USB update re-entry path.
+> exists for the test unit. The installed build has no USB update re-entry path.
+> The current source now includes one, but it has only passed offline checks.
 > See the [first device trial](hardware/trial-2026-12-11.md).
+
+The [next unverified build](artifacts/next-trial-unverified.bin) includes USB
+boot entry, single-contact detection, press-to-retest, and provisional HDMI
+colors. It has not been flashed to a device.
 
 ## Emulator screenshots
 
-The renders below show the current reconstructed display. Example diode and
-power values are simulated; they are not live measurements from the HDMI
-adapter or a flashed prototype.
+The renders below show the current reconstructed display. HDMI values were
+transcribed from the user's paired screen photos; other example values are
+simulated. These are offline renders, not live captures from the current build.
 
 ![Type-C, HDMI, Lightning, and Supply Monitor emulator pages](docs/screenshots/page-overview.png)
 
@@ -46,7 +51,10 @@ This adapter maps a male HDMI connector to a female USB-C connector for
 diode-style pin checks; it is not a video converter. The user reports that the
 adapter works with their original YCS tester. The new page labels all 19 HDMI
 pins and displays the reconstructed Type-C scan values without making a
-pass/fail judgment. Four pins share one scan value; this limitation is
+pass/fail judgment. Provisional colors mark 0.30–1.20 V green, readings
+outside that band yellow, and readings below 0.10 V on non-ground pins red.
+HDMI pin 17 is the expected ground pin: below 0.10 V is green there, and other
+readings are yellow. Four pins share one scan value; this limitation is
 documented in the hardware notes. The contact map, electrical stimulus, and
 physical behavior still need validation on the device.
 See [HDMI diagnostic evidence and limits](hardware/hdmi-breakout.md).

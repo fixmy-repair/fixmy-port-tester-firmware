@@ -30,6 +30,12 @@ connected device. Neither attempt produced a reply or an observed USB
 reconnect. A later ping returned `UY`, which the host updater recognizes as
 boot mode; the same COM18 port and information query work in both modes.
 [`build_enter_boot_frame()`](transfer.py) constructs the command.
+The replacement image installed during the first trial omitted this handler,
+so a later stock-restore attempt remained in `OY` application mode and sent no
+firmware blocks. The current offline source handles command 2 by checking the
+boot vectors, saving ID 1 = `0x11`, and requesting a system reset. That path
+has passed compiled-emulator checks but has not been installed or verified
+against the live bootloader.
 
 The updater routine at `0x4AA290` sends model 4, command 3 with a slice of
 at most 1,024 bytes. Header offset 5 holds the zero-based block index,

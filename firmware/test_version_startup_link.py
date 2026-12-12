@@ -50,8 +50,10 @@ positions = [enabled.index(name) for name in ordered]
 assert positions == sorted(positions), list(zip(ordered, positions))
 default_symbols = linked_symbols("prototype")
 enabled_symbols = linked_symbols("prototype_prefwrite")
-flash_mutators = {"EFM_Program", "EFM_SectorErase", "EFM_FWMC_Cmd",
-                  "ycs_prefs_write_version"}
-assert flash_mutators.isdisjoint(default_symbols), flash_mutators & default_symbols
-assert flash_mutators <= enabled_symbols, flash_mutators - enabled_symbols
-print("Version migration and flash mutators linked only in write-enabled image")
+boot_mutators = {"EFM_Program", "EFM_SectorErase", "EFM_FWMC_Cmd",
+                 "ycs_prefs_write_boot_flag"}
+assert boot_mutators <= default_symbols, boot_mutators - default_symbols
+assert boot_mutators <= enabled_symbols, boot_mutators - enabled_symbols
+assert "ycs_prefs_write_version" not in default_symbols
+assert "ycs_prefs_write_version" in enabled_symbols
+print("USB boot flag writer linked; menu version migration remains gated")

@@ -1,4 +1,4 @@
-"""Check connector transition handling across two compiled main-loop passes."""
+"""Check connector transition and press-to-retest across three loop passes."""
 
 from pathlib import Path
 import re
@@ -44,12 +44,14 @@ def stub(emu: Uc, address: int, _size: int, _user_data: object) -> None:
     events.append(name)
     if name == "ycs_timer_take_telemetry":
         passes += 1
-        if passes == 2:
+        if passes == 3:
             emu.emu_stop()
             return
     result = 0
-    if name == "ycs_connector_detect":
+    if name == "ycs_connector_detect_activity":
         result = 1  # The same Type-C connection remains across both passes.
+    elif name == "ycs_buttons_poll":
+        result = 1 if passes == 0 else 0  # Press after the first scan.
     elif name in ("ycs_power_monitor_sample", "ycs_temperature_init"):
         result = 0xFFFFFFFF
     emu.reg_write(UC_ARM_REG_R0, result)
@@ -60,17 +62,17 @@ uc.hook_add(UC_HOOK_CODE, stub)
 uc.reg_write(UC_ARM_REG_SP, 0x1FFFE000)
 uc.reg_write(UC_ARM_REG_LR, 0x70001)
 uc.emu_start(symbols["ycs_app_main"] | 1, 0x70000, count=100000)
-assert passes == 2, passes
+assert passes == 3, passes
 loop = events[events.index("ycs_timer_take_refresh"):]
 transition = (
-    "ycs_connector_detect", "ycs_connectors_draw_test",
+    "ycs_connector_detect_activity", "ycs_connectors_draw_test",
     "ycs_connector_scan_type_c", "ycs_menu_select_connector",
     "ycs_menu_draw", "ycs_connectors_draw_type_c_results",
 )
 positions = [loop.index(name) for name in transition]
 assert positions == sorted(positions), loop
 for name in transition[1:]:
-    assert loop.count(name) == 1, (name, loop)
-assert loop.count("ycs_connector_detect") == 2, loop
+    assert loop.count(name) == 2, (name, loop)
+assert loop.count("ycs_connector_detect_activity") == 3, loop
 assert "ycs_connector_scan_lightning" not in loop, loop
-print("Compiled loop scans and draws one Type-C transition across two passes")
+print("Compiled loop scans once on connect and once on press, then stays idle")

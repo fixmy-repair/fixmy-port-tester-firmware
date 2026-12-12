@@ -36,12 +36,17 @@ void ycs_connector_scan_init(void)
     GPIO_SetPins(GPIO_PORT_C, GPIO_PIN_12);
 }
 
-ycs_connector_kind_t ycs_connector_detect(uint8_t state)
+typedef struct {
+    uint8_t lightning;
+    uint8_t type_c;
+    uint8_t strong_contact;
+} detection_counts_t;
+
+static detection_counts_t collect_detection_counts(uint8_t state)
 {
-    uint8_t lightning_count = 0U;
-    uint8_t type_c_count = 0U;
+    detection_counts_t counts = {0U, 0U, 0U};
     if (state >= 3U) {
-        return YCS_CONNECTOR_NONE;
+        return counts;
     }
     GPIO_ResetPins(GPIO_PORT_B, LIGHTNING_DRIVE);
     for (uint8_t channel = 0U; channel < 7U; ++channel) {
@@ -50,8 +55,12 @@ ycs_connector_kind_t ycs_connector_detect(uint8_t state)
         DDL_DelayMS(5U);
         ADC_Start(CM_ADC1);
         DDL_DelayMS(5U);
-        if (ycs_adc_read(7U) < 4000U) {
-            ++lightning_count;
+        uint16_t raw = ycs_adc_read(7U);
+        if (raw < 4000U) {
+            ++counts.lightning;
+        }
+        if (raw < 3000U) {
+            ++counts.strong_contact;
         }
     }
     GPIO_SetPins(GPIO_PORT_B, LIGHTNING_DRIVE);
@@ -62,8 +71,12 @@ ycs_connector_kind_t ycs_connector_detect(uint8_t state)
         DDL_DelayMS(5U);
         ADC_Start(CM_ADC1);
         DDL_DelayMS(5U);
-        if (ycs_adc_read(6U) < 4000U) {
-            ++type_c_count;
+        uint16_t raw = ycs_adc_read(6U);
+        if (raw < 4000U) {
+            ++counts.type_c;
+        }
+        if (raw < 3000U) {
+            ++counts.strong_contact;
         }
     }
     GPIO_SetPins(GPIO_PORT_A, TYPE_C_DRIVE_A);
@@ -74,18 +87,43 @@ ycs_connector_kind_t ycs_connector_detect(uint8_t state)
         DDL_DelayMS(5U);
         ADC_Start(CM_ADC1);
         DDL_DelayMS(5U);
-        if (ycs_adc_read(6U) < 4000U) {
-            ++type_c_count;
+        uint16_t raw = ycs_adc_read(6U);
+        if (raw < 4000U) {
+            ++counts.type_c;
+        }
+        if (raw < 3000U) {
+            ++counts.strong_contact;
         }
     }
     GPIO_SetPins(GPIO_PORT_B, TYPE_C_DRIVE_B);
-    if (lightning_count >= 4U && type_c_count <= 1U) {
+    return counts;
+}
+
+static ycs_connector_kind_t classify_original(detection_counts_t counts)
+{
+    if (counts.lightning >= 4U && counts.type_c <= 1U) {
         return YCS_CONNECTOR_LIGHTNING;
     }
-    if (lightning_count < 4U && type_c_count > 7U) {
+    if (counts.lightning < 4U && counts.type_c > 7U) {
         return YCS_CONNECTOR_TYPE_C;
     }
     return YCS_CONNECTOR_NONE;
+}
+
+ycs_connector_kind_t ycs_connector_detect(uint8_t state)
+{
+    return classify_original(collect_detection_counts(state));
+}
+
+ycs_connector_kind_t ycs_connector_detect_activity(uint8_t state)
+{
+    detection_counts_t counts = collect_detection_counts(state);
+    ycs_connector_kind_t original = classify_original(counts);
+    if (original != YCS_CONNECTOR_NONE || counts.strong_contact == 0U) {
+        return original;
+    }
+    return state == 1U ? YCS_CONNECTOR_TYPE_C :
+           state == 2U ? YCS_CONNECTOR_LIGHTNING : YCS_CONNECTOR_NONE;
 }
 
 void ycs_connector_scan_type_c(ycs_type_c_scan_t *out)

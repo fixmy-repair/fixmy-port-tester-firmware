@@ -1,7 +1,7 @@
 /* HDMI pin view for the Mozzwald HDMI-T824-01 diagnostic breakout.
  * The manufacturer's silkscreen maps HDMI 1..10 to Type-C B11..B02 and
  * HDMI 11..19 to Type-C A02..A10. The YCS scan routing is reconstructed;
- * this page has not been run on the board. */
+ * its individual pin routing still needs physical validation. */
 #include "ycs_hdmi.h"
 #include "ycs_battery.h"
 #include "ycs_lcd.h"
@@ -18,6 +18,28 @@ static const char *const signal_name[19] = {
 };
 static ycs_type_c_scan_t latest_scan;
 static uint8_t scan_valid;
+
+/* Provisional display bands, pending known-good measurements for each HDMI
+ * contact. The 0.1 V short threshold follows the Type-C signal renderer. */
+#define HDMI_GROUND_MV 100.0f
+#define HDMI_GOOD_MIN_MV 300.0f
+#define HDMI_GOOD_MAX_MV 1200.0f
+
+static __attribute__((noinline)) uint16_t reading_color(uint8_t pin,
+                                                         float millivolts)
+{
+    if (!scan_valid) {
+        return 0x1107U;
+    }
+    if (pin == 17U) {
+        return millivolts < HDMI_GROUND_MV ? 0x2EE8U : 0xFFE0U;
+    }
+    if (millivolts < HDMI_GROUND_MV) {
+        return 0xF800U;
+    }
+    return millivolts >= HDMI_GOOD_MIN_MV &&
+           millivolts <= HDMI_GOOD_MAX_MV ? 0x2EE8U : 0xFFE0U;
+}
 
 /* Keep the contact map callable for independent binary-level verification. */
 __attribute__((noinline)) uint8_t ycs_hdmi_scan_slot(uint8_t hdmi_pin)
@@ -83,10 +105,20 @@ void ycs_hdmi_draw(void)
             char display[6];
             char pin_number[3];
             const char *name = signal_name[pin - 1U];
+            float millivolts = latest_scan.millivolts[ycs_hdmi_scan_slot(pin)];
+            uint16_t color = reading_color(pin, millivolts);
+            uint16_t foreground = scan_valid ? 0U : 0xFFFFU;
             uint8_t n = 0U;
-            reading_text(latest_scan.millivolts[ycs_hdmi_scan_slot(pin)], reading);
+            reading_text(millivolts, reading);
             uint8_t open = reading[1] == 'O' && reading[2] == 'L';
-            if (open) {
+            if (scan_valid && millivolts < HDMI_GROUND_MV) {
+                display[0] = ' ';
+                display[1] = 'G';
+                display[2] = 'N';
+                display[3] = 'D';
+                display[4] = ' ';
+                n = 5U;
+            } else if (open) {
                 display[n++] = 'O';
                 display[n++] = 'L';
             } else {
@@ -100,14 +132,20 @@ void ycs_hdmi_draw(void)
             pin_number[2] = '\0';
             if (side == 0U) {
                 ycs_lcd_draw_text(8U, y - 2U, name, 16U, 0xFFFFU, 0U);
-                ycs_lcd_draw_text(44U, y, display, 12U, 0xFFFFU, 0x1107U);
+                if (scan_valid) {
+                    ycs_lcd_fill_rect(42U, y, 42U, 16U, color);
+                }
+                ycs_lcd_draw_text(44U, y, display, 12U, foreground, color);
                 ycs_lcd_draw_text(94U, y, pin_number, 12U, 0U, 0xFFFFU);
             } else {
                 uint8_t name_length = 0U;
                 while (name[name_length] != '\0') {
                     ++name_length;
                 }
-                ycs_lcd_draw_text(158U, y, display, 12U, 0xFFFFU, 0x1107U);
+                if (scan_valid) {
+                    ycs_lcd_fill_rect(156U, y, 42U, 16U, color);
+                }
+                ycs_lcd_draw_text(158U, y, display, 12U, foreground, color);
                 ycs_lcd_draw_text((uint16_t)(232U - name_length * 8U),
                                   y - 2U, name, 16U, 0xFFFFU, 0U);
                 ycs_lcd_draw_text(136U, y, pin_number, 12U, 0U, 0xFFFFU);

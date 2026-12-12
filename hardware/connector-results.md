@@ -19,6 +19,16 @@ without forcing a scan. The prototype uses the same edge tracking and resets
 it on a connector-page short press. Thus a page can show its plain pin diagram
 until detection changes or the user presses the knob.
 
+The next offline build adds `ycs_connector_detect_activity` for the active
+test page. It retains the original multi-contact classification first, then
+accepts one ADC sample below 3000 counts as contact activity and assigns it
+to the selected Type-C/HDMI or Lightning page. This addresses the user's
+observation that the flashed prototype starts a test on VBUS but misses a
+single grounded pin. Pressing the knob requests one additional scan while a
+connector remains detected; releasing a probe leaves the last result visible.
+These changes have compiled-emulator checks but still need live board tests,
+including idle-noise and false-trigger checks.
+
 The result routines at `0x15258`, `0x153C8`, `0x154D4`, and `0x155E0`
 compare the measured millivolts after division by 1,000. Their shared
 thresholds are 0.1, 0.4, 2.3, and 10 volts. The first routine was not

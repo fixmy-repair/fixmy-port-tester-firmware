@@ -33,9 +33,14 @@ frames with the original Thumb routine at `0x1D194`.
 `python recovered/compare_update_dispatch.py` also executes the original
 boot-entry branch: it writes preference ID 1 with byte `0x11`, restarts only
 when that save succeeds, and sends an `N` acknowledgement on failure. The
-reconstructed preference store now accepts ID 1 and its full-log rollover,
-but the application still does not dispatch update commands or jump to the
-unbacked-up bootloader.
+reconstructed preference store now accepts ID 1 and its full-log rollover.
+The current offline build handles the original command-2 request, checks for
+plausible address-zero boot vectors, writes ID 1 = `0x11`, then requests a
+system reset. A failed save returns an `N` frame. It still does not handle
+application flash-block writes. `python firmware/test_app_boot_command.py`
+checks the compiled USB route and `python firmware/test_boot_entry_link.py`
+checks its vector and reset gates. Bootloader entry remains untested on a
+device, and the installed older prototype does not have this handler.
 `python recovered/compare_usb_identity.py` executes the original dispatcher
 and rebuilt encoders with the same synthetic chip ID. Their 92-byte identity
 and two-byte ping payloads, plus the ping counter transition, match for three
@@ -284,16 +289,17 @@ rollover copies complete active records for all IDs and rejects ambiguous
 sector states before erasing. The seven-byte ID 0 version record has an
 offline-tested commit and rollover path (`python firmware/test_prefs_version_store.py`).
 The separately built write-enabled trial now invokes this path during
-startup at the original post-splash point; the normal build omits it and no
-replacement has run on the device. After building both images,
+startup at the original post-splash point; the normal build omits it. After
+building both images,
 `python firmware/test_version_startup_link.py` checks the linked call order
-and confirms that the normal image omits the migration and all linked flash
-program and sector erase functions. The enabled reader
+and confirms that the normal image includes the USB boot-flag writer while
+omitting the menu version migration. The enabled reader
 follows the active sector;
 run `./firmware/link_prototype.ps1 -AllowPrefFlashWrites` followed by
 `python firmware/test_prefs_rollover_reader.py` for its offline check. The
 write-enabled image is saved separately as `prototype_prefwrite.elf` and
-`prototype_prefwrite.bin`; the default `prototype` image remains read-only.
+`prototype_prefwrite.bin`; the default `prototype` image permits only the
+USB boot-flag write, while menu preference writes remain disabled.
 The original rollover drops menu settings IDs 5–9. See
 [preference evidence](../hardware/preferences.md).
 The original top-level Type-C →
@@ -356,9 +362,11 @@ are recorded in [connector result evidence](../hardware/connector-results.md).
 The connector renderers are reached through the reconstructed top-level
 navigation. The prototype now calls the detector in Type-C and
 Lightning modes, scans on a connection change, and overlays these results.
-`python firmware/test_app_connector_loop.py` executes two compiled main-loop
-passes with one persistent Type-C connection and confirms a single ordered
-scan and result draw.
+`python firmware/test_app_connector_loop.py` executes three compiled main-loop
+passes with one persistent Type-C connection and a short press. It confirms
+one scan on connection, one on press, and no extra idle scan. The current
+offline build also triggers a test when one active-page ADC input falls below
+3000 counts, retaining the original full-connector classifier first.
 The user reports that the display presents these pages and that pressing the
 rotary control with a connector attached shows `Test` and then a reading.
 With no connector attached, a press produces no visible test result. This
@@ -372,7 +380,8 @@ and the connector detection thresholds against `0x11870` and `0x1D454`.
 `python recovered/compare_connector_detect.py` additionally runs original
 `0x11870` and the rebuilt classifier against the same ADC input in 20 cases.
 The classifications and complete GPIO, ADC, and delay call traces match,
-including threshold boundaries and inactive menu states.
+including threshold boundaries and inactive menu states. The new single-pin
+activity path is an extension and still needs physical validation.
 
 [`ycs_hdmi.c`](src/ycs_hdmi.c) adds an HDMI page after Type-C in the
 prototype's rotary navigation. A generated RGB565 HDMI Type-A socket image
@@ -382,7 +391,9 @@ layout. Its 233-pixel height matches the Type-C diagram. The socket is rotated
 even pins on the right. Regenerate the artwork with
 `python firmware/generate_hdmi_diagram.py`. The page labels pins 1–19 using
 the Mozzwald adapter's silkscreen map and shows the existing Type-C scan in
-volts or `OL`.
+volts or `OL`. Provisional green/yellow/red result bands are defined in
+[`ycs_hdmi.c`](src/ycs_hdmi.c) and checked by
+`python firmware/test_hdmi_colors.py`; the limits are not a fault verdict.
 Pressing the knob requests a new scan, while turning it advances to Lightning;
 the page shows the same bottom next cue as Type-C. It makes no pass/fail
 decision.
@@ -483,16 +494,19 @@ routine and another 301 consecutive current-register values.
 
 ### YCS USB updater status
 
-The 183,164-byte `build/firmware/prototype.bin` has valid application vectors
-for base `0xE000` and fits in 179 of the updater's observed 1,024-byte blocks.
+The installed 183,164-byte [`prototype-unverified.bin`](../artifacts/prototype-unverified.bin)
+has valid application vectors for base `0xE000` and fits in 179 of the
+updater's observed 1,024-byte blocks. The current offline `build/firmware/prototype.bin`
+is a newer image with untested changes.
 On 2026-12-11, the connected unit's bootloader acknowledged all 179 blocks
 and restarted the replacement application. Its USB identity and ping passed
 a live smoke test with the original chip ID and version. This verifies only
 the update transfer and basic USB startup, not the other hardware functions.
 
-The trial application's USB loop does not handle model 4/command 2, which the
-YCS updater uses to enter the bootloader. If installed, this build has no
-verified path back into the YCS update flow. The bootloader below `0xE000` is
+The installed trial application's USB loop does not handle model 4/command 2,
+which the YCS updater uses to enter the bootloader. The current source adds
+that handler, but it cannot restore the installed image over its existing USB
+connection. The bootloader below `0xE000` is
 absent from the supplied `Tail-YCS.bin`, and there is no full-flash backup or
 verified restore path for the connected device. Do not treat this hardware
 trial as a validated release. Further deployment requires a full-flash backup

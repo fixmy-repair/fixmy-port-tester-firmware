@@ -26,6 +26,9 @@ SECTIONS
     .text :
     {
         . = ALIGN(4);
+        /* Keep the exact original detector for binary-level comparison even
+         * though the live loop uses the broader activity trigger. */
+        KEEP(*(.text.ycs_connector_detect))
         *(.text*)
         *(.rodata*)
         . = ALIGN(4);

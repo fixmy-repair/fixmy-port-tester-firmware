@@ -100,9 +100,10 @@ records; live sector contents have not been inspected.
 
 [`ycs_prefs_flash.c`](../firmware/src/ycs_prefs_flash.c) contains the HDSC EFM
 adapter, but the normal build compiles its writes out with
-`YCS_ALLOW_PREF_FLASH_WRITES=0`. `link_prototype.ps1 -AllowPrefFlashWrites`
+`YCS_ALLOW_PREF_FLASH_WRITES=0` except for the USB boot-entry flag ID 1.
+`link_prototype.ps1 -AllowPrefFlashWrites`
 builds the enabled branch as `build/firmware/prototype_prefwrite.elf` and
-`.bin`, separate from the default read-only `prototype` image, for offline
+`.bin`, separate from the default `prototype` image, for offline
 analysis; it has not been run on the device. The Settings menu now calls this gated API for
 IDs 5–9 and Factory Reset in the recovered order. Current menu changes
 therefore still live only in RAM.

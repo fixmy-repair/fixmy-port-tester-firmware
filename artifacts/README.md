@@ -8,7 +8,17 @@ Supply Monitor, and Settings prototype. It is 183,164 bytes, SHA256
 The image passes the repository's static image verifier and emulator checks.
 It was installed on one Tail Plug on 2026-12-11; all 179 blocks were
 acknowledged, and the new application passed USB identity and ping checks.
-The display, controls, scans, and measurements are still unverified. Its USB
+The user subsequently observed working pages, rotary navigation, and test
+presentation on that device; measurement accuracy remains unverified. Its USB
 loop does not support the YCS updater's boot-entry command, and the original
 bootloader has not been backed up. See [firmware status](../firmware/README.md#ycs-usb-updater-status)
 and [hardware recovery plan](../hardware/debug-and-recovery.md).
+
+`next-trial-unverified.bin` is the newer 186,900-byte application build,
+SHA256 `0971215c60ab34ab1064d0294f7061692e86d5e6a9c37bd84becce5748995127`.
+It adds the USB boot-entry handler, one-contact scan trigger, explicit
+press-to-retest, and provisional HDMI reading colors. It passes the offline
+build and targeted compiled-emulator checks. It has **not** been installed or
+tested on hardware. Its USB boot-entry path writes preference ID 1 in the
+bootloader region before resetting; verify a complete flash backup and
+restore path before any device trial.

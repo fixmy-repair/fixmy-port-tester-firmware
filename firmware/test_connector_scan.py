@@ -136,4 +136,18 @@ assert not read_values
 events.clear()
 assert call("ycs_connector_detect", 3) == 0
 assert events == []
+for state, expected in ((1, 1), (2, 2)):
+    for grounded_index in range(21):
+        events.clear()
+        read_values[:] = [0 if index == grounded_index else 4095
+                          for index in range(21)]
+        assert call("ycs_connector_detect_activity", state) == expected, (state, grounded_index)
+        assert not read_values
+events.clear()
+read_values[:] = [4095] * 21
+assert call("ycs_connector_detect_activity", 1) == 0
+events.clear()
+read_values[:] = [3500] + [4095] * 20
+assert call("ycs_connector_detect_activity", 2) == 0
+assert call("ycs_connector_detect_activity", 3) == 0
 print("Compiled connector scans match original phases and detection thresholds")

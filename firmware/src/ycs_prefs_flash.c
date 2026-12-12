@@ -1,13 +1,12 @@
 /* Hardware adapter for the separately testable preference log writer. */
 #include "ycs_prefs.h"
 #include "ycs_prefs_store.h"
+#include "hc32_ll_efm.h"
+#include "core_cm4.h"
 
 #ifndef YCS_ALLOW_PREF_FLASH_WRITES
 #define YCS_ALLOW_PREF_FLASH_WRITES 0
 #endif
-
-#if YCS_ALLOW_PREF_FLASH_WRITES
-#include "hc32_ll_efm.h"
 
 static int program_flash(void *context, uint32_t address,
                          const uint8_t *bytes, uint32_t length)
@@ -37,7 +36,7 @@ static int erase_flash(void *context, uint32_t address)
     return EFM_SectorErase(address) == LL_OK ? 0 : -1;
 }
 
-uint8_t ycs_prefs_write_byte(uint8_t id, uint8_t value)
+static uint8_t write_byte(uint8_t id, uint8_t value)
 {
     ycs_prefs_store_t store;
     ycs_prefs_result_t result;
@@ -63,6 +62,22 @@ uint8_t ycs_prefs_write_byte(uint8_t id, uint8_t value)
     EFM_FWMC_Cmd(DISABLE);
     EFM_REG_Lock();
     return result == YCS_PREFS_WRITTEN || result == YCS_PREFS_UNCHANGED;
+}
+
+uint8_t ycs_prefs_write_boot_flag(void)
+{
+    uint32_t interrupt_state = __get_PRIMASK();
+    uint8_t result;
+    __disable_irq();
+    result = write_byte(1U, 0x11U);
+    __set_PRIMASK(interrupt_state);
+    return result;
+}
+
+#if YCS_ALLOW_PREF_FLASH_WRITES
+uint8_t ycs_prefs_write_byte(uint8_t id, uint8_t value)
+{
+    return write_byte(id, value);
 }
 
 uint8_t ycs_prefs_write_version(const uint8_t version[7])

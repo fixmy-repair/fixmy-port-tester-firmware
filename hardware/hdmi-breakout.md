@@ -15,6 +15,14 @@ recovered [Type-C scan](../firmware/src/ycs_connector_scan.c). It labels every
 HDMI pin and reports a raw diode-style reading; it does not classify a port
 as good or bad.
 
+The next offline build adds provisional reading colors. Non-ground HDMI pins
+show red below 0.10 V, green from 0.30 through 1.20 V, and yellow otherwise.
+Pin 17, the expected ground, shows green below 0.10 V and yellow otherwise.
+These are display cues, not validated pass/fail limits. In the user's paired
+photos, the HDMI page reports 1.068 V on pin 17 and 0.000 V on pins 15 and 16;
+those observations need independent contact and continuity measurements before
+they can be interpreted as faults.
+
 | HDMI pins | USB-C contacts | YCS scan slots |
 | --- | --- | --- |
 | 1–10 | B11–B02 | 10, 11, 18, 14, 13, 12, 17, 18, 6, 5 |

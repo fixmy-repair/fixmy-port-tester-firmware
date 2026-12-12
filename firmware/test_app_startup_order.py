@@ -33,7 +33,7 @@ order = (
     "ycs_adc_enable_averaging", "ycs_menu_connector_state",
     "ycs_adc_init_detection_inputs",
     "DDL_DelayMS", "ycs_menu_connector_state",
-    "ycs_connector_detect",
+    "ycs_connector_detect_activity",
 )
 deferred = {"ycs_power_monitor_sample", "ycs_temperature_read",
             "ycs_monitor_draw_primary"}
@@ -64,7 +64,7 @@ def stub(uc: Uc, address: int, size: int, user_data: object) -> None:
         delays.append(uc.reg_read(UC_ARM_REG_R0))
     if name == "ycs_adc_init_detection_inputs":
         assert uc.reg_read(UC_ARM_REG_R0) == 3, "ADC setup must use the active home state"
-    if name == "ycs_connector_detect":
+    if name == "ycs_connector_detect_activity":
         uc.reg_write(UC_ARM_REG_PC, 0x70000)
         return
     result = 0

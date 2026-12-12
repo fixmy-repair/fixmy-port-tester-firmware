@@ -192,10 +192,12 @@ def render(page: str = "settings", selected: int = 0) -> Path:
             raise RuntimeError(f"{name} did not return normally")
 
     if page == "hdmi":
-        # Synthetic diode-style readings exercise the compiled HDMI page.
-        # Slot 18 feeds four HDMI pins; the UI shows their raw mapped value.
-        samples = [520.0 + index * 11.0 for index in range(19)]
-        samples[9] = 3000.0  # Demonstrate the OL branch.
+        # Values transcribed from the user's paired Type-C/HDMI photos of
+        # one port. They exercise normal, low/ground, and unexpected-ground
+        # states; this remains an offline rendering, not a live capture.
+        samples = [0.0, 504.0, 1068.0, 0.0, 0.0, 506.0, 71.0,
+                   0.0, 1057.0, 1072.0, 504.0, 501.0, 68.0,
+                   501.0, 504.0, 0.0, 503.0, 394.0, 394.0]
         uc.mem_write(0x1FFF9000, struct.pack("<19f", *samples))
         call("ycs_hdmi_set_scan", 0x1FFF9000)
     call("ycs_menu_draw")
