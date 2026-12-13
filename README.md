@@ -1,8 +1,12 @@
-# YCS Tail Plug Firmware Reconstruction
+# FixMY Port Tester Firmware
 
-**FixMY Repairs** reverse engineering project for the YCS Tail Plug USB-C and
-Lightning tester, with an experimental HDMI pin-diagnostic page for the
-Mozzwald HDMI breakout adapter.
+**FixMY Repairs** custom firmware project for the YCS TNS360 Tail Plug and
+Qianli iBridge A3 port-tester family. It reconstructs the original USB-C and
+Lightning diagnostics and adds an experimental HDMI pin-diagnostic page for
+the Mozzwald HDMI breakout adapter. The replacement application has been
+flashed and given a basic UI and USB check on one HC32F460-based unit; full
+compatibility across both branded testers and measurement accuracy remain
+unverified.
 
 This repository contains the supplied `Tail-YCS.bin` application image, its
 decompiled representation, and buildable modules reconstructed from it. The
