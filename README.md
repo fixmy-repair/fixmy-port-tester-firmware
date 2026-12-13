@@ -27,7 +27,9 @@ boot entry, a Settings update action with confirmation, single-contact
 detection, press-to-retest, provisional HDMI colors, retained readings after
 unplugging, faster scan timing, and an experimental USB Monitor page. It has
 not been flashed to a device. The USB Monitor currently reports DC voltages
-and an observed VBUS step; it does not decode USB or USB-PD data.
+and an observed VBUS step; it does not decode USB or USB-PD data. See the
+[USB communication feasibility notes](hardware/usb-monitor-feasibility.md)
+for the separate hardware checks needed to send and receive data.
 
 ## Emulator screenshots
 
