@@ -31,6 +31,10 @@ boot entry, a Settings update action with confirmation, single-contact
 detection, press-to-retest, provisional HDMI colors, retained readings after
 unplugging, and faster scan timing. It has not been flashed to a device.
 
+The [Windows beta flasher](flasher/README.md) packages that image in a graphical
+EXE. It validates the image and requires confirmed boot/update mode before
+writing, but cannot back up the bootloader or guarantee recovery.
+
 ## Emulator screenshots
 
 The renders below show the current reconstructed display. HDMI values were

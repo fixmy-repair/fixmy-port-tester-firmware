@@ -75,11 +75,13 @@ class DirectFlashTests(unittest.TestCase):
         replies = (Frame(HOST_MARKER, 4, 8, 0, 1, b"Y").encode() +
                    Frame(HOST_MARKER, 4, 3, 0, 1, b"Y").encode())
         port = FakePort(replies)
+        progress = []
         with patch("protocol.flash_direct.query_info", return_value=info), \
              patch("protocol.flash_direct.query_ping", return_value=boot_ping), \
              patch("protocol.flash_direct.serial.Serial", return_value=port):
-            flash("COM18", image)
+            flash("COM18", image, progress=progress.append)
         self.assertEqual(len(port.writes), 2)
+        self.assertEqual(progress[-1], "Acknowledged 1/1 blocks")
 
 
 if __name__ == "__main__":

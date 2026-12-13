@@ -14,6 +14,7 @@ import hashlib
 import struct
 import time
 from pathlib import Path
+from typing import Callable
 
 import serial
 from serial.tools import list_ports
@@ -99,7 +100,7 @@ def wait_for_boot_mode(old_port: str, seconds: float = 30.0) -> str:
     raise TimeoutError("Tail boot/update mode was not observed; no firmware data was sent")
 
 
-def flash(port: str, image: bytes) -> None:
+def flash(port: str, image: bytes, progress: Callable[[str], None] = print) -> None:
     validate_image(image)
     identity = query_info(port)
     if b"Tail" not in identity.payload:
@@ -107,15 +108,15 @@ def flash(port: str, image: bytes) -> None:
     mode = query_ping(port).payload
     if mode == b"UY":
         boot_port = port
-        print(f"Confirmed Tail boot/update mode on {port}", flush=True)
+        progress(f"Confirmed Tail boot/update mode on {port}")
     elif mode == b"OY":
-        print(f"Confirmed Tail application on {port}; sending boot entry", flush=True)
+        progress(f"Confirmed Tail application on {port}; sending boot entry")
         with serial.Serial(port, 115200, timeout=0.05, write_timeout=3) as device:
             device.reset_input_buffer()
             device.write(build_enter_boot_frame().encode())
             device.flush()
         boot_port = wait_for_boot_mode(port)
-        print(f"Confirmed boot/update mode on {boot_port}", flush=True)
+        progress(f"Confirmed boot/update mode on {boot_port}")
     else:
         raise RuntimeError(f"unexpected Tail mode {mode!r}; no firmware data was sent")
 
@@ -125,13 +126,13 @@ def flash(port: str, image: bytes) -> None:
         device.write(build_size_frame(image).encode())
         device.flush()
         expect_ack(device, 8, 0, 8)
-        print(f"Bootloader accepted {len(image)} bytes; writing {count} blocks", flush=True)
+        progress(f"Bootloader accepted {len(image)} bytes; writing {count} blocks")
         for index in range(count):
             device.write(build_block_frame(image, index).encode())
             device.flush()
             expect_ack(device, 3, index, 8)
             if (index + 1) % 8 == 0 or index + 1 == count:
-                print(f"Acknowledged {index + 1}/{count} blocks", flush=True)
+                progress(f"Acknowledged {index + 1}/{count} blocks")
 
 
 def main() -> None:
