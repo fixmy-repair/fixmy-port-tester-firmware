@@ -27,6 +27,11 @@ boot entry, a Settings update action with confirmation, single-contact
 detection, press-to-retest, provisional HDMI colors, retained readings after
 unplugging, and faster scan timing. It has not been flashed to a device.
 
+Live EDID and TMDS checks are a separate proposed enhancement. The
+[HDMI Monitor feasibility study](hardware/hdmi-monitor-feasibility.md)
+records the passive breakout's confirmed pin mapping, the Tail Plug board
+traces measured so far, and the remaining hardware checks.
+
 ## Emulator screenshots
 
 The renders below show the current reconstructed display. HDMI values were

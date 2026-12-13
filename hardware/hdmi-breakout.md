@@ -1,5 +1,8 @@
 # HDMI pin diagnostics
 
+For the requested live EDID and TMDS indicators, see the
+[HDMI Monitor feasibility study](hdmi-monitor-feasibility.md).
+
 The target accessory is the [Mozzwald HDMI Breakout Adapter for Mechanic
 T-824](https://mozzwald.com/product/hdmi2usbc-mechanic-t-824/), SKU
 `HDMI-T824-01`. It connects the contacts of a male HDMI plug to a female USB-C
