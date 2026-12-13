@@ -76,7 +76,7 @@ assert get("current_page") == 11
 event(PREVIOUS)
 assert get("current_page") == 0
 
-for expected in (11, 1, 2, 3):  # HDMI, Lightning, monitor, Settings.
+for expected in (11, 1, 2, 13, 3):  # HDMI, Lightning, Supply, USB, Settings.
     event(NEXT)
     assert get("current_page") == expected
 event(PRESS)

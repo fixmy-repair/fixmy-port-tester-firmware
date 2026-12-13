@@ -145,6 +145,12 @@ if ($LASTEXITCODE -ne 0) { throw "Supply monitor compilation failed: $LASTEXITCO
 & $compiler -std=c11 -Wall -Wextra -Werror -Os -mcpu=cortex-m4 -mthumb `
     -mfpu=fpv4-sp-d16 -mfloat-abi=hard -ffreestanding -ffunction-sections -fdata-sections -DHC32F460 `
     -I (Join-Path $root 'include') `
+    -c (Join-Path $root 'src\ycs_usb_monitor.c') `
+    -o (Join-Path $output 'ycs_usb_monitor.o')
+if ($LASTEXITCODE -ne 0) { throw "USB monitor compilation failed: $LASTEXITCODE" }
+& $compiler -std=c11 -Wall -Wextra -Werror -Os -mcpu=cortex-m4 -mthumb `
+    -mfpu=fpv4-sp-d16 -mfloat-abi=hard -ffreestanding -ffunction-sections -fdata-sections -DHC32F460 `
+    -I (Join-Path $root 'include') `
     -c (Join-Path $root 'src\ycs_connectors.c') `
     -o (Join-Path $output 'ycs_connectors.o')
 if ($LASTEXITCODE -ne 0) { throw "Connector screen compilation failed: $LASTEXITCODE" }

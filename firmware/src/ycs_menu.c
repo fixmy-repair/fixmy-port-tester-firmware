@@ -6,6 +6,7 @@
 #include "ycs_hdmi.h"
 #include "ycs_lcd.h"
 #include "ycs_monitor.h"
+#include "ycs_usb_monitor.h"
 #include "ycs_prefs.h"
 #include "ycs_settings.h"
 #include "ycs_version.h"
@@ -26,6 +27,7 @@ typedef enum {
     PAGE_ABOUT,
     PAGE_HDMI,
     PAGE_UPDATE_CONFIRM,
+    PAGE_USB_MONITOR,
 } page_t;
 
 static page_t current_page;
@@ -221,7 +223,8 @@ static void draw_page(void)
     /* Original 0x156EC forces upright menus. In Auto, only the Lightning
      * page is inverted; manual 180 degrees applies to the three home pages. */
     uint8_t rotation = 0U;
-    if (current_page <= PAGE_MONITOR || current_page == PAGE_HDMI) {
+    if (current_page <= PAGE_MONITOR || current_page == PAGE_HDMI ||
+        current_page == PAGE_USB_MONITOR) {
         if (rotation_choice == 1U ||
             (rotation_choice == 2U && current_page == PAGE_LIGHTNING)) {
             rotation = 1U;
@@ -237,6 +240,10 @@ static void draw_page(void)
         break;
     case PAGE_MONITOR:
         ycs_monitor_draw_base(language_choice == 0U);
+        ycs_battery_draw();
+        break;
+    case PAGE_USB_MONITOR:
+        ycs_usb_monitor_draw_base();
         ycs_battery_draw();
         break;
     case PAGE_HDMI:
@@ -384,7 +391,12 @@ void ycs_menu_select_connector(ycs_connector_kind_t kind)
 
 uint8_t ycs_menu_monitor_active(void)
 {
-    return current_page == PAGE_MONITOR;
+    return current_page == PAGE_MONITOR || current_page == PAGE_USB_MONITOR;
+}
+
+uint8_t ycs_menu_usb_monitor_active(void)
+{
+    return current_page == PAGE_USB_MONITOR;
 }
 
 uint8_t ycs_menu_hdmi_active(void)
@@ -395,12 +407,17 @@ uint8_t ycs_menu_hdmi_active(void)
 uint8_t ycs_menu_monitor_exit_blocked(ycs_button_event_t event,
                                       float bus_volts)
 {
-    /* Original event dispatcher 0x166FC branches to the warning at 0x17130
-     * for either rotary direction in state 3 when VBUS is above 0.5 V.
-     * Press events 1 and 2 bypass that branch. */
-    return current_page == PAGE_MONITOR &&
-           (event == YCS_BUTTON_PA1 || event == YCS_BUTTON_PB0) &&
-           bus_volts > 0.5f;
+    /* Original 0x166FC guards both rotary directions above 0.5 V. The added
+     * USB Monitor stays on the same electrical path, so only a turn that
+     * exits the two monitor pages needs that warning. */
+    if (bus_volts <= 0.5f) {
+        return 0U;
+    }
+    /* Supply and USB Monitor use the same analog path, so switching between
+     * them is safe while powered. Keep the stock guard when a turn would
+     * leave that path for a connector scan or Settings. */
+    return (current_page == PAGE_MONITOR && event == YCS_BUTTON_PB0) ||
+           (current_page == PAGE_USB_MONITOR && event == YCS_BUTTON_PA1);
 }
 
 uint8_t ycs_menu_connector_state(void)
@@ -422,7 +439,8 @@ uint8_t ycs_menu_shutdown_minutes(void)
 
 uint8_t ycs_menu_home_active(void)
 {
-    return current_page <= PAGE_MONITOR || current_page == PAGE_HDMI;
+    return current_page <= PAGE_MONITOR || current_page == PAGE_HDMI ||
+           current_page == PAGE_USB_MONITOR;
 }
 
 uint8_t ycs_menu_chinese(void)
@@ -450,16 +468,21 @@ void ycs_menu_handle(ycs_button_event_t event)
         return;
     }
     if (current_page == PAGE_TYPE_C || current_page == PAGE_LIGHTNING ||
-        current_page == PAGE_MONITOR || current_page == PAGE_HDMI) {
+        current_page == PAGE_MONITOR || current_page == PAGE_HDMI ||
+        current_page == PAGE_USB_MONITOR) {
         page_t next = current_page;
         if (event == YCS_BUTTON_PA1) {
             next = current_page == PAGE_TYPE_C ? PAGE_HDMI :
                    current_page == PAGE_HDMI ? PAGE_LIGHTNING :
-                   current_page == PAGE_LIGHTNING ? PAGE_MONITOR : PAGE_SETTINGS;
+                   current_page == PAGE_LIGHTNING ? PAGE_MONITOR :
+                   current_page == PAGE_MONITOR ? PAGE_USB_MONITOR :
+                   PAGE_SETTINGS;
         } else if (event == YCS_BUTTON_PB0) {
             next = current_page == PAGE_TYPE_C ? PAGE_SETTINGS :
                    current_page == PAGE_HDMI ? PAGE_TYPE_C :
-                   current_page == PAGE_LIGHTNING ? PAGE_HDMI : PAGE_LIGHTNING;
+                   current_page == PAGE_LIGHTNING ? PAGE_HDMI :
+                   current_page == PAGE_MONITOR ? PAGE_LIGHTNING :
+                   PAGE_MONITOR;
         }
         if (next != current_page) {
             current_page = next;

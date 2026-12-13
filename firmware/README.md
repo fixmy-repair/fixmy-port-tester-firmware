@@ -55,6 +55,18 @@ wait budget drops from 210 to 126 ms. GPIO and ADC order and sample counts
 remain unchanged. These timings need comparison with the same physical ports
 before relying on the readings. Build with `-StockScanTiming` on
 `firmware/link_prototype.ps1` to restore the stock-derived waits.
+
+The added USB Monitor follows Supply Monitor in the rotary page order. It
+uses the existing monitor path to show VBUS, current, power, CC1, CC2, D+,
+and D− DC voltages. An observed transition from about 5 V to above 5.5 V is
+labeled as a VBUS step; it is not a USB-PD decode or a communication pass/fail
+result. When VBUS falls below 0.5 V, the page holds the last powered sample
+and marks it disconnected until a new powered connection. The display states
+"DC only / no packet decode." `python firmware/test_usb_monitor.py` checks
+the compiled hold and step state. Live voltage calibration and safe routing
+still need hardware verification. The two monitor pages can be switched while
+powered because they use the same path; turns toward connector scanning or
+Settings still show the stock remove-cable warning.
 `python recovered/compare_usb_identity.py` executes the original dispatcher
 and rebuilt encoders with the same synthetic chip ID. Their 92-byte identity
 and two-byte ping payloads, plus the ping counter transition, match for three

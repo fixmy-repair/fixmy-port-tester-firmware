@@ -73,7 +73,8 @@ def han_char(screen: Image.Image, x: int, y: int, first: int, second: int,
         return
 
 
-MAIN_PAGES = {"type_c": 0, "hdmi": 11, "lightning": 1, "monitor": 2}
+MAIN_PAGES = {"type_c": 0, "hdmi": 11, "lightning": 1,
+              "monitor": 2, "usb_monitor": 13}
 SETTINGS_PAGES = {
     "settings": 3, "display": 4, "shutdown": 5, "rotation": 6,
     "home": 7, "language": 8, "reset": 9, "about": 10,
@@ -201,6 +202,11 @@ def render(page: str = "settings", selected: int = 0) -> Path:
                    501.0, 504.0, 0.0, 503.0, 394.0, 394.0]
         uc.mem_write(0x1FFF9000, struct.pack("<19f", *samples))
         call("ycs_hdmi_set_scan", 0x1FFF9000)
+    if page == "usb_monitor":
+        # Synthetic sample for an offline preview: a VBUS step above 5 V.
+        uc.mem_write(by_name["latest"], struct.pack("<3f4H4B",
+                     9.0, 1.5, 13.5, 3389, 3402, 496, 496,
+                     1, 0, 1, 1))
     call("ycs_menu_draw")
     if page == "monitor":
         for register, value in zip((UC_ARM_REG_S0, UC_ARM_REG_S1, UC_ARM_REG_S2),

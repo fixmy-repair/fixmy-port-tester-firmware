@@ -22,6 +22,7 @@
 #include "ycs_timer.h"
 #include "ycs_signal_select.h"
 #include "ycs_monitor.h"
+#include "ycs_usb_monitor.h"
 #include "ycs_menu.h"
 #include "ycs_temperature.h"
 #include "ycs_stream.h"
@@ -92,23 +93,34 @@ static __attribute__((noinline)) void send_monitor_sample(void)
     }
 }
 
-static void draw_monitor_aux(uint8_t temperature_valid, int16_t temperature_c)
+typedef struct {
+    uint16_t d_plus;
+    uint16_t d_minus;
+    uint16_t cc1;
+    uint16_t cc2;
+} monitor_aux_t;
+
+static monitor_aux_t read_monitor_aux(void)
 {
-    uint16_t d_plus = 0U;
-    uint16_t d_minus = 0U;
-    uint16_t cc1 = 0U;
-    uint16_t cc2 = 0U;
+    monitor_aux_t aux = {0U, 0U, 0U, 0U};
     /* Original 0x16E64 skips the ADC reads when VBUS is at most 3 V. */
     if (ycs_probe_bus_v > 3.0f) {
-        cc1 = ycs_adc_read(10U);
-        d_minus = ycs_adc_read(11U);
-        d_plus = ycs_adc_read(12U);
-        cc2 = ycs_adc_read(13U);
+        aux.cc1 = ycs_adc_read(10U);
+        aux.d_minus = ycs_adc_read(11U);
+        aux.d_plus = ycs_adc_read(12U);
+        aux.cc2 = ycs_adc_read(13U);
     }
+    return aux;
+}
+
+static void draw_monitor_aux(uint8_t temperature_valid, int16_t temperature_c,
+                             const monitor_aux_t *aux)
+{
     if (temperature_valid && temperature_c != 0) {
         ycs_monitor_draw_temperature(temperature_c);
     }
-    ycs_monitor_draw_aux_raw(d_plus, d_minus, cc1, cc2);
+    ycs_monitor_draw_aux_raw(aux->d_plus, aux->d_minus,
+                             aux->cc1, aux->cc2);
 }
 
 void ycs_app_main(void)
@@ -264,10 +276,18 @@ void ycs_app_main(void)
                 }
             }
             if (lcd_ready && ycs_menu_monitor_active()) {
-                ycs_monitor_draw_primary(ycs_probe_bus_v,
-                                         ycs_probe_current_a,
-                                         ycs_probe_power_w);
-                draw_monitor_aux(temperature_valid, temperature_c);
+                monitor_aux_t aux = read_monitor_aux();
+                ycs_usb_monitor_store_sample(ycs_probe_bus_v,
+                    ycs_probe_current_a, ycs_probe_power_w, aux.d_plus,
+                    aux.d_minus, aux.cc1, aux.cc2);
+                if (ycs_menu_usb_monitor_active()) {
+                    ycs_usb_monitor_draw_sample();
+                } else {
+                    ycs_monitor_draw_primary(ycs_probe_bus_v,
+                                             ycs_probe_current_a,
+                                             ycs_probe_power_w);
+                    draw_monitor_aux(temperature_valid, temperature_c, &aux);
+                }
             }
         }
         ycs_button_event_t event = ycs_buttons_poll();

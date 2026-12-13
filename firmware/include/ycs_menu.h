@@ -15,6 +15,7 @@ void ycs_menu_handle(ycs_button_event_t event);
 /* The original connector renderers select page state 1 or 2 before drawing. */
 void ycs_menu_select_connector(ycs_connector_kind_t kind);
 uint8_t ycs_menu_monitor_active(void);
+uint8_t ycs_menu_usb_monitor_active(void);
 uint8_t ycs_menu_hdmi_active(void);
 uint8_t ycs_menu_monitor_exit_blocked(ycs_button_event_t event,
                                       float bus_volts);

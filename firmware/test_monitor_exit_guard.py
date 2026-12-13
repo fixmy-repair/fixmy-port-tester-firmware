@@ -66,9 +66,12 @@ def blocked(page: int, event: int, volts: float) -> bool:
 
 for event in (3, 4):
     for volts in (0.0, 0.5, 0.50001, 4.951):
-        assert blocked(2, event, volts) == original_warns(volts)
+        assert blocked(2, event, volts) == (
+            original_warns(volts) if event == 4 else False)
     assert not blocked(3, event, 5.0)
 for event in (1, 2):
     assert not blocked(2, event, 5.0)
+assert not blocked(13, 4, 5.0)  # USB Monitor -> Supply Monitor.
+assert blocked(13, 3, 5.0)      # USB Monitor -> Settings.
 
-print("Compiled monitor exit guard matches the original 0.5 V rotary warning")
+print("Powered monitor pages can switch; turns leaving the monitor path are guarded")

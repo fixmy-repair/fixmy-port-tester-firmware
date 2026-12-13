@@ -25,7 +25,9 @@ unit.
 The [next unverified build](artifacts/next-trial-unverified.bin) includes USB
 boot entry, a Settings update action with confirmation, single-contact
 detection, press-to-retest, provisional HDMI colors, retained readings after
-unplugging, and faster scan timing. It has not been flashed to a device.
+unplugging, faster scan timing, and an experimental USB Monitor page. It has
+not been flashed to a device. The USB Monitor currently reports DC voltages
+and an observed VBUS step; it does not decode USB or USB-PD data.
 
 ## Emulator screenshots
 
@@ -45,7 +47,8 @@ The new [Update Mode settings row](docs/screenshots/settings-update.png) and
 Individual pages: [Type-C](docs/screenshots/type-c.png),
 [HDMI](docs/screenshots/hdmi.png),
 [Lightning](docs/screenshots/lightning.png),
-and [Supply Monitor](docs/screenshots/supply-monitor.png).
+[Supply Monitor](docs/screenshots/supply-monitor.png), and
+[USB Monitor](docs/screenshots/usb-monitor.png).
 
 ## HDMI diagnostic page (experimental prototype)
 
