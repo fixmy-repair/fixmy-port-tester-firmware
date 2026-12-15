@@ -277,13 +277,17 @@ resident bootloader is outside that payload and has not been read.
 ## Remaining work for a release image
 
 1. Verify each HDMI breakout contact against the second-generation tester's
-   20 scan channels in both USB-C orientations and establish the ground path.
-2. Replace the numbered diagnostic with HDMI pin names and a validated
-   pin-to-channel table. Check live readings, retest, navigation, and display
-   update behavior on a known-good unpowered HDMI port.
-3. Read or otherwise verify the resident bootloader and a recovery route
-   before flashing a new app. Confirm the updater does not touch flash below
-   `0x5000` or misinterpret the extended payload.
-4. Reconstruct and validate any application functions needed to make a fully
-   standalone build. The current flash extension retains stock code and is
-   not a complete source reimplementation.
+   20 scan channels in both USB-C orientations, especially unresolved HDMI
+   pins 9 and 10, and establish the ground path.
+2. Validate the existing standalone HDMI pin page, raw-channel view,
+   retest, and navigation on a known-good unpowered HDMI port. The user
+   reported pins 1–8 and 11–19; those mappings are still provisional until
+   a live one-contact scan confirms them.
+3. Obtain two matching full SWD reads and inspect the resident bootloader,
+   overlapping first application sector, boot record, and failed app bytes.
+   Establish a verified recovery route before another flash. The current
+   black-screen unit does not answer an application-side `E1` ping.
+4. After recovery, boot the standalone updater BIN on the physical unit and
+   check the LCD, scan values, buzzer, buttons, power latch, and serial
+   update path. The stock-linked extension and standalone source are separate
+   offline candidates; neither has been validated running on hardware.

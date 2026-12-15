@@ -441,6 +441,12 @@ status `0x82` for the current standalone updater BIN in offline Thumb
 execution. This confirms the application-side descriptor check; it cannot
 confirm that the unread resident bootloader will copy or start the image.
 
+On 2026-12-14, the full offline firmware suite completed with exit status 0:
+`py -3.13 -m unittest discover -s 2ndGen/firmware -p "test_*_emulated.py"`.
+It exercises stock-versus-replacement Thumb paths and linked application
+flows, while leaving physical boot, analog readings, and the resident
+bootloader unverified.
+
 `usart3_link.c` adds a target-side register transport for the stock
 application's USART3. It accepts RX bytes, feeds `ota_runtime`, sends complete
 ACKs with bounded transmission-complete polling, clears receive errors, and
