@@ -80,6 +80,23 @@ must first establish whether the resident bootloader has its own entry path;
 if programming that overlapping sector is unavoidable, a verified full-flash
 backup and a carefully checked merged-sector restore are prerequisites.
 
+`../recovered/prepare_merged_sector.py` can prepare that **first 8 KiB sector
+as a local file only** after two complete, identical SWD reads exist. It
+validates the candidate updater image, rejects erased or implausible boot
+vectors, copies `0x4000–0x4FFF` byte for byte from the dump, and puts the
+candidate's first 4 KiB at `0x5000–0x5FFF`. It does not generate later
+application sectors, an erase plan, or any probe command. After examining
+the two dumps and confirming the MCU and sector layout, its offline use is:
+
+```powershell
+python 2ndGen/recovered/prepare_merged_sector.py 2ndGen/build/dump-a.bin 2ndGen/build/dump-b.bin 2ndGen/build/USBFIX-FixMY-gen2-v0.4.7-unverified.bin
+```
+
+By default, the resulting `merged-0x4000-*.bin` is written under ignored
+`2ndGen/build`. Its boot half must be compared again to the physical dump
+before any SWD programming plan is chosen. The stock serial updater remains
+the preferred path if a working application endpoint can be recovered.
+
 The stock updater BIN in `../升级固件/USBFIX_V0.4.6.bin` is an application
 payload plus a 16-byte descriptor, **not** a full flash or bootloader image.
 Its payload belongs at `0x5000`, not at address zero. The exact recovery

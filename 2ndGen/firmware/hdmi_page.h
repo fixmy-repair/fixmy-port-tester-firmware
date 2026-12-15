@@ -28,8 +28,9 @@ int gen2_hdmi_page_draw(const Gen2LcdTransport *transport,
                         const ScanTypeCState *scan, uint8_t raw,
                         uint8_t rotation, uint32_t poll_limit);
 
-/* Connector-oriented HDMI page. Provisional labels are amber; pin 10 is
- * explicitly unresolved. The existing S01-S20 page remains available for
+/* Connector-oriented HDMI page. Pins 9 and 10 are explicitly unresolved;
+ * the other pin assignments are user-reported and await a live scan check.
+ * The existing S01-S20 page remains available for
  * checking the underlying scan data during hardware validation. */
 int gen2_hdmi_pin_page_plan(const Gen2HdmiPainter *painter,
                             const ScanTypeCState *scan);

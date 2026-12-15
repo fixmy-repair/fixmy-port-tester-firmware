@@ -77,7 +77,11 @@ remain unverified; see the
 [hardware flash record](hardware/flash-validation.md).
 The [read-first recovery plan](hardware/recovery-plan.md) notes that the
 application starts halfway through an 8 KiB flash sector containing the end
-of the bootloader, so direct SWD erase at `0x5000` requires special care.
+of the bootloader, so direct SWD erase at `0x5000` requires special care. An
+offline sector builder can preserve `0x4000–0x4FFF` from two matching full
+SWD reads while substituting a validated application's first 4 KiB at
+`0x5000–0x5FFF`; it never accesses the tester or supplies a programming
+command.
 
 On the connected second-generation unit at COM19, a communication-test packet
 `A5 E1 00 00 D6 AD` received the same six-byte reply. The unit also

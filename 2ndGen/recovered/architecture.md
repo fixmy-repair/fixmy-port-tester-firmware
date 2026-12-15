@@ -117,10 +117,10 @@ resident bootloader is outside that payload and has not been read.
   bitmap points to `0x7111C`, outside the updater image; the local renderer
   uses drawn shapes while matching labels, value positions, and colors.
   `../firmware/hdmi_page.c` adds a standalone S01–S20 scan diagnostic and a
-  connector-oriented HDMI page. The latter uses the user's observed contact
-  positions for pins 1–4, 9, 11, 18, and 19 with the breakout logo facing
-  the display. Sequence-inferred pins are visibly amber, and pin 10 remains
-  unmapped because it did not produce an observed response. The complete
+  connector-oriented HDMI page. The latter uses the user's reported contact
+  positions for pins 1–8 and 11–19 with the breakout logo facing the display.
+  Pins 9 and 10 remain unmapped because neither produced a confirmed scan
+  contact. The complete
   physical map and pass/fail limits still need hardware measurements.
 - The app has three key event callbacks at `0xEAE0`, `0xEB78`, and `0xEC20`.
   Stock button 2 tap starts a Type-C test, and button 3 tap starts a Lightning
