@@ -18,6 +18,7 @@
 #include "scan_adc.h"
 #include "scan_gpio.h"
 #include "scan_scheduler.h"
+#include "summary_page.h"
 #include "test_flow.h"
 #include "timer4_tick.h"
 #include "type_c_page.h"
@@ -35,7 +36,8 @@ enum {
     APP_PAGE_TYPEC = 2u,
     APP_PAGE_HDMI = 3u,
     APP_PAGE_HDMI_RAW = 4u,
-    APP_PAGE_LIGHTNING = 5u
+    APP_PAGE_LIGHTNING = 5u,
+    APP_PAGE_SUMMARY = 6u
 };
 
 static volatile uint32_t app_tick;
@@ -53,6 +55,7 @@ static OtaUsartBus app_usart_bus;
 static OtaUsart3Link app_usart_link;
 static Gen2Buzzer app_buzzer;
 static Gen2Battery app_battery;
+static uint8_t app_summary_mode;
 
 void TIMER4_IRQHandler(void)
 {
@@ -143,6 +146,10 @@ static int draw_page(const Gen2LcdTransport *lcd, uint8_t page)
         return gen2_lightning_page_draw(lcd, &app_lightning,
                                         app_battery.level, 0u,
                                         APP_POLL_LIMIT);
+    case APP_PAGE_SUMMARY:
+        return gen2_summary_page_draw(lcd, &app_typec, &app_lightning,
+                                       app_summary_mode, 0u,
+                                       APP_POLL_LIMIT);
     default:
         return 0;
     }
@@ -177,15 +184,18 @@ static void handle_keys(uint8_t *page, uint8_t *selected_typec,
         const uint8_t event = gen2_key_consume(&app_keys[key]);
         if (event == 0u)
             continue;
-        /* The stock PA1 short press starts/restarts Type-C. Its long press
-         * normally toggles result/summary; here it cycles result views. */
+        /* PA1 long press cycles the custom Type-C/HDMI views, then reaches
+         * the stock-style summary. From summary it returns to the result. */
         if (key == 1u && event == 2u &&
             (*page == APP_PAGE_TYPEC || *page == APP_PAGE_HDMI ||
              *page == APP_PAGE_HDMI_RAW)) {
-            *selected_typec = *page == APP_PAGE_TYPEC ? APP_PAGE_HDMI :
-                              *page == APP_PAGE_HDMI ? APP_PAGE_HDMI_RAW :
-                              APP_PAGE_TYPEC;
-            *page = *selected_typec;
+            *page = *page == APP_PAGE_TYPEC ? APP_PAGE_HDMI :
+                    *page == APP_PAGE_HDMI ? APP_PAGE_HDMI_RAW :
+                    APP_PAGE_SUMMARY;
+            *selected_typec = *page == APP_PAGE_SUMMARY ? APP_PAGE_TYPEC :
+                              *page;
+            if (*page == APP_PAGE_SUMMARY)
+                app_summary_mode = GEN2_SUMMARY_TYPEC;
             *dirty = 1u;
             continue;
         }
@@ -239,11 +249,9 @@ static void handle_flow(uint8_t *page, uint8_t selected_typec,
                         uint8_t *dirty)
 {
     Gen2FlowOutput output;
-    const uint8_t result_visible = *page == APP_PAGE_TYPEC ||
-        *page == APP_PAGE_HDMI || *page == APP_PAGE_HDMI_RAW ||
-        *page == APP_PAGE_LIGHTNING;
+    const uint8_t summary_visible = *page == APP_PAGE_SUMMARY;
     gen2_test_flow_poll(&app_actions, app_lightning.active,
-                        app_typec.active, result_visible, &output);
+                        app_typec.active, summary_visible, &output);
     if (output.start_typec) {
         start_typec();
         gen2_buzzer_start(&app_buzzer, app_tick, 300u);
@@ -257,13 +265,18 @@ static void handle_flow(uint8_t *page, uint8_t selected_typec,
         *dirty = 1u;
     }
     if (output.page_request == GEN2_PAGE_TYPEC_RESULT) {
+        app_summary_mode = GEN2_SUMMARY_TYPEC;
         *page = selected_typec;
         *dirty = 1u;
     } else if (output.page_request == GEN2_PAGE_LIGHTNING_RESULT) {
+        app_summary_mode = GEN2_SUMMARY_LIGHTNING;
         *page = APP_PAGE_LIGHTNING;
         *dirty = 1u;
     } else if (output.page_request == GEN2_PAGE_SUMMARY) {
-        *page = APP_PAGE_WAIT;
+        app_summary_mode = app_actions.task[0] ==
+            GEN2_FLOW_LIGHTNING_RESULT ? GEN2_SUMMARY_LIGHTNING :
+            GEN2_SUMMARY_TYPEC;
+        *page = APP_PAGE_SUMMARY;
         *dirty = 1u;
     }
     if (output.shutdown_request)
@@ -316,13 +329,14 @@ void gen2_main(void)
         app_lightning.averages[slot] = 3.3f;
         app_lightning.states[slot] = 2u;
     }
-    if (!draw_page(&lcd.transport, APP_PAGE_WAIT) ||
+    app_summary_mode = GEN2_SUMMARY_READY;
+    if (!draw_page(&lcd.transport, APP_PAGE_SUMMARY) ||
         !timer4_tick_prepare(&app_timer_bus))
         wait_for_uart_recovery();
 
     uint32_t last_tick = 0u;
     uint32_t last_flow_tick = 0u;
-    uint8_t page = APP_PAGE_WAIT;
+    uint8_t page = APP_PAGE_SUMMARY;
     uint8_t selected_typec = APP_PAGE_TYPEC;
     uint8_t dirty = 0u;
     for (;;) {

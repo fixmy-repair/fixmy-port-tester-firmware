@@ -29,7 +29,7 @@ SOURCES = (
     "lcd_transport.c", "lightning_page.c", "ota_efm_hc32.c",
     "ota_flash_plan.c", "ota_model.c", "ota_runtime.c", "ota_session.c",
     "presence.c", "scan_adc.c", "scan_gpio.c", "scan_model.c",
-    "scan_scheduler.c", "test_flow.c", "timer4_tick.c", "type_c_page.c",
+    "scan_scheduler.c", "summary_page.c", "test_flow.c", "timer4_tick.c", "type_c_page.c",
     "usart3_link.c", "usart3_startup.c",
 )
 

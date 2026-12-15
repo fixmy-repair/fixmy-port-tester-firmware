@@ -102,13 +102,14 @@ physical USB-C-to-HDMI breakout map, complete hardware behavior, and display
 paths still need reconstruction. The [firmware reconstruction](firmware/README.md)
 contains stock-checked scan, GPIO, ADC, timer, keys, battery levels,
 test-start sound,
-Type-C and Lightning result pages, LCD drawing, and application-side update
+Type-C and Lightning result pages, a local result summary, LCD drawing, and application-side update
 modules. Its
 `gen2_app.c` links those into a standalone **unverified candidate** and
 `build_standalone.py` packages an updater BIN below the `0x28000` staging
 boundary. A linked-image emulator check reaches the idle loop, completes a
 simulated Type-C test, switches and retests the HDMI page, and echoes a serial
-ping. The serial updater also answers a ping when LCD setup is forced to
+ping. It also checks the Type-C, HDMI, raw HDMI, summary, and return-to-result
+navigation cycle. The serial updater also answers a ping when LCD setup is forced to
 fail in emulation. The LCD pixel stream is stubbed in this integration check. The candidate has
 been transferred but has not been verified booting or scanning on hardware. A
 separate stock-based HDMI scan diagnostic also builds offline. Neither is a

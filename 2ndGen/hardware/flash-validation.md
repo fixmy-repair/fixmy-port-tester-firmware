@@ -177,8 +177,22 @@ incorrectly returns success and selects the PLL. This confirms the bug in the
 bytes sent to the device; it does not prove what status bits or program
 counter the physical MCU had after the transfer.
 
-The current **offline, unflashed** replacement still has 34,552 application
-bytes and 34,568 updater bytes; its new SHA-256 is
+The later **offline, unflashed** replacement had 34,552 application
+bytes and 34,568 updater bytes; its SHA-256 was
 `1cfc0431be8d685df6ffcb58093259befd78857873a4611c67c304f431723cb1`.
-The packet plan remains 177 frames. `flash_image.py` validated the file in
-dry-run mode without opening a serial port.
+The packet plan had 177 frames.
+
+The current **offline, unflashed** replacement includes the reconstructed
+summary page and its navigation. It has 35,680 application bytes and 35,696
+updater bytes, SHA-256
+`550745d0a0f02b79ec7013ca804f1460fe7934c78287927692c3349c3c45aa0d`.
+The dry-run packet plan has 183 frames; `flash_image.py` validated it without
+opening a serial port. The linked-image emulator reaches the idle loop,
+finishes a simulated test, cycles through Type-C/HDMI/raw/summary views, and
+returns to the stored result. These offline checks do not verify physical
+startup or bootloader recovery.
+
+After the user unplugged the black-screen unit, held power while reconnecting,
+and reported that the screen remained black, COM19 still enumerated as CH340.
+The read-only `E1` test sent `A5 E1 00 00 D6 AD` and received no reply. No
+further update or flash command was sent.

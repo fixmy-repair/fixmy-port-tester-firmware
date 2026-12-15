@@ -26,9 +26,9 @@ typedef struct {
 /* Stock task-5 actions for manual requests and scan completion. A separate
  * presence poll handles automatic insertion before this state machine runs.
  * active flags are the stock scan collection flags (1=still testing).
- * result_visible is the stock page-state check used by a long press. */
+ * summary_visible is the stock page-state==1 check used by a long press. */
 void gen2_test_flow_poll(Gen2KeyActions *actions,
                          uint8_t lightning_active, uint8_t typec_active,
-                         uint8_t result_visible, Gen2FlowOutput *output);
+                         uint8_t summary_visible, Gen2FlowOutput *output);
 
 #endif

@@ -18,7 +18,7 @@ static void start_requested(Gen2KeyActions *actions, Gen2FlowOutput *output)
 
 void gen2_test_flow_poll(Gen2KeyActions *actions,
                          uint8_t lightning_active, uint8_t typec_active,
-                         uint8_t result_visible, Gen2FlowOutput *output)
+                         uint8_t summary_visible, Gen2FlowOutput *output)
 {
     if (actions == 0 || output == 0)
         return;
@@ -48,7 +48,7 @@ void gen2_test_flow_poll(Gen2KeyActions *actions,
     case GEN2_FLOW_LIGHTNING_RESULT:
         start_requested(actions, output);
         if (actions->task[4] != 0u) {
-            output->page_request = result_visible != 0u ?
+            output->page_request = summary_visible != 0u ?
                 GEN2_PAGE_LIGHTNING_RESULT : GEN2_PAGE_SUMMARY;
             actions->task[4] = 0u;
         }
@@ -56,7 +56,7 @@ void gen2_test_flow_poll(Gen2KeyActions *actions,
     case GEN2_FLOW_TYPEC_RESULT:
         start_requested(actions, output);
         if (actions->task[3] != 0u) {
-            output->page_request = result_visible != 0u ?
+            output->page_request = summary_visible != 0u ?
                 GEN2_PAGE_TYPEC_RESULT : GEN2_PAGE_SUMMARY;
             actions->task[3] = 0u;
         }

@@ -61,6 +61,11 @@ resident bootloader is outside that payload and has not been read.
 - `show_page` at `0xE8C0` selects stock page IDs 0–4. It calls the stock
   Type-C renderer at `0xAB6C` and Lightning renderer at `0xA32C`. The Type-C
   page draws a 240×284 canvas with two ten-result banks.
+  Page 1 invokes the summary at `0xA56C`; task 5 checks the page-state byte at
+  `0x1FFF84B4` to toggle between the summary and the last result on a long
+  press. Stock task startup shows welcome page 0, delays, then shows summary
+  page 1. The standalone app now implements a local summary and wires that
+  state check into its Type-C and Lightning flow.
   The stock LCD initializer at `0x9B0C` resets the panel, sends command/data
   bytes through SPI, and chooses one of four rotation values. The recovered
   `../firmware/lcd_init.c` matches all 138 callback events for each rotation

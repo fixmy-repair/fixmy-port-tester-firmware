@@ -122,7 +122,19 @@ all four sizes' opaque pixel colors and the transparent pixel coordinates
 against stock code. These fonts and text routines are now included in the
 standalone link scaffold. `gen2_lcd_format_voltage3()` reproduces the stock
 four-digit, three-decimal output for measured values checked against the
-original numeric renderer. Other stock pages are still missing.
+original numeric renderer. Some stock artwork and page transitions still
+need reconstruction.
+
+`summary_page.c` adds a local result summary and initial ready page at the
+stock page-1 position. It counts result states 0 and 2 as normal and states 1
+and 3 as faults, then lists the affected Type-C or Lightning contacts. The
+linked app now boots to that ready page. A Type-C result long press cycles
+through the dedicated HDMI pin and raw views to the summary; another long
+press returns to the stored Type-C result. The stock task-5 page-state check
+uses whether the summary is visible, which fixes the earlier unreachable
+summary transition. The linked-image emulator checks the full navigation
+sequence. The summary artwork and physical screen behavior are not yet
+validated on a tester.
 
 `type_c_page.c` reconstructs the stock Type C Result layout at `0xAB6C`:
 twenty independent scan slots, reversed ordering on the right, four fixed

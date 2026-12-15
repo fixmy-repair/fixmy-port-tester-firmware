@@ -115,6 +115,8 @@ class StandaloneBootTests(unittest.TestCase):
         reached = []
         typec_pages = []
         hdmi_pages = []
+        summary_pages = []
+        raw_hdmi_pages = []
         irq_returns = []
         stubbed = {
             names["gen2_lcd_hardware_initialize"],
@@ -133,6 +135,10 @@ class StandaloneBootTests(unittest.TestCase):
                 typec_pages.append(address)
             elif address == names["gen2_hdmi_pin_page_draw"]:
                 hdmi_pages.append(address)
+            elif address == names["gen2_hdmi_page_draw"]:
+                raw_hdmi_pages.append(address)
+            elif address == names["gen2_summary_page_draw"]:
+                summary_pages.append(address)
             elif address == 0x30000:
                 irq_returns.append(address)
                 emu.emu_stop()
@@ -141,6 +147,8 @@ class StandaloneBootTests(unittest.TestCase):
         uc.emu_start(names["Reset_Handler"] | 1, 0,
                      count=2_000_000)
         self.assertEqual(reached, [loop_wait])
+        self.assertEqual(summary_pages,
+                         [names["gen2_summary_page_draw"]])
         self.assertEqual(struct.unpack("<I", uc.mem_read(0xe000ed08, 4))[0],
                          0x5000)
         self.assertEqual(struct.unpack("<I", uc.mem_read(0xe000ed88, 4))[0]
@@ -262,6 +270,20 @@ class StandaloneBootTests(unittest.TestCase):
         self.assertAlmostEqual(struct.unpack("<f", uc.mem_read(
             names["app_typec"] + 484 + 10 * 4, 4))[0], saved,
             places=3)
+
+        # The custom cycle returns to the stock page-1 summary, where a
+        # further long press restores the latest Type-C result.
+        for tick in (13150, 13200, 13250):
+            uc.mem_write(key1 + 4, b"\x03\x02")
+            uc.mem_write(names["app_tick"], struct.pack("<I", tick))
+            uc.mem_write(0x40040046, b"\x01")
+            uc.emu_start((loop_wait + 2) | 1, 0, count=300_000)
+        self.assertEqual(raw_hdmi_pages,
+                         [names["gen2_hdmi_page_draw"]])
+        self.assertEqual(summary_pages,
+                         [names["gen2_summary_page_draw"]] * 2)
+        self.assertEqual(typec_pages,
+                         [names["gen2_type_c_page_draw"]] * 2)
 
         # The linked USART IRQ must reach the application-side E1 echo
         # runtime, with no updater command or flash operation involved.
