@@ -418,6 +418,11 @@ remains untouched. A separate byte-feed test sends 200-byte vendor data packets
 through the same parser the USART interrupt calls. UART registers, power
 control, bootloader acceptance, and recovery are still unverified.
 
+The stock application's `F2` dispatcher also returns its accepted-descriptor
+status `0x82` for the current standalone updater BIN in offline Thumb
+execution. This confirms the application-side descriptor check; it cannot
+confirm that the unread resident bootloader will copy or start the image.
+
 `usart3_link.c` adds a target-side register transport for the stock
 application's USART3. It accepts RX bytes, feeds `ota_runtime`, sends complete
 ACKs with bounded transmission-complete polling, clears receive errors, and

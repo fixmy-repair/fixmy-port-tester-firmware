@@ -143,6 +143,9 @@ class OtaSessionTests(unittest.TestCase):
         stock_next_frame = 0x1FFF8508
         descriptor = struct.pack("<BBBBIII", 21, 46, 0, 0,
                                  0x400, 0, 123)
+        subprocess.run([sys.executable, str(HERE / "build_standalone.py")],
+                       check=True, capture_output=True, text=True)
+        candidate = (BUILD / "USBFIX-FixMY-gen2-v0.4.7-unverified.bin").read_bytes()
 
         def stock_status(frame: bytes, active: int) -> int:
             emulator.uc.mem_write(stock_active, bytes((active,)))
@@ -159,6 +162,7 @@ class OtaSessionTests(unittest.TestCase):
             (packet(F1), 1, 0x80),
             (packet(F1, 2), 1, 0xEB),
             (packet(F2, 0x5A, descriptor), 1, 0x82),
+            (packet(F2, 0x5A, candidate[-16:]), 1, 0x82),
             (packet(F3, 2, b"a"), 1, 0xE3),
             (packet(F3, 0, bytes(248)), 1, 0xE4),
             (packet(F4, 0, b"a"), 1, 0xEB),
