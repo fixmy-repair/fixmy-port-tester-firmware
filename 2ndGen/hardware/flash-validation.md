@@ -109,7 +109,19 @@ nonzero register seeds. The linked boot and full LCD startup emulator checks
 also pass after the change. This is a concrete startup mismatch in the first
 flashed candidate; its role in the black-screen failure remains unproven.
 
-The current **offline, unflashed** replacement has 34,040 application bytes
-and 34,056 updater bytes, SHA-256
-`9e26bfb950b73f3538b461dbfda1d1b7c915955ab662ca6d2e6cb4d2b881b6e7`.
+## Ordered GPIO startup finding
+
+The original GPIO driver reproduced stock's final PA0/PB1/PB10 pin states,
+but combined each pin's eight PCR field updates into one write. The stock
+early-main path made 36 GPIO writes; the replacement made 15. The driver now
+matches the complete ordered stock trace for early startup, task-start PB2,
+and the LCD GPIO setup under zero and nonzero starting register states. This
+could matter to the board's power latch, but has not been tested on hardware
+and is not a proven explanation for the black screen.
+
+The current **offline, unflashed** replacement has 34,064 application bytes
+and 34,080 updater bytes, SHA-256
+`155be4e5053901254a1887c5d98c55222ba487e0a25b20492aed338e565a8071`.
+The packet plan has 175 frames. The linked boot and LCD startup emulator
+checks pass, and `flash_image.py` validates the image in dry-run mode.
 Do not mistake it for the 33,784-byte image sent in the failed transfer.

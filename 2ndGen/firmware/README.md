@@ -73,7 +73,10 @@ and 84 MHz PCLK1 inputs still need physical confirmation before hardware use.
 
 `board_gpio.c` reconstructs the stock early PA0/PB1/PB10 GPIO setup and the
 PB1/PB2 level sequence around task start. It also reads the PA0 button input.
-Its emulator test compares the stock early-main path and later PB2 setup.
+Its emulator test compares the stock early-main path and later PB2 setup,
+including every ordered GPIO register write. Stock updates each PCR field
+separately before changing the power-latch output; the replacement now does
+the same.
 The stock shutdown entry sets PB1 and resets PB2; `gen2_board_power_release`
 now reproduces those writes and checks their register effects against the
 stock routine in emulation. Their physical latch behavior still needs a
@@ -91,8 +94,8 @@ setup in `lcd_spi_startup.c` now reproduces stock `0xBB1C`'s 67 ordered
 clock, PB6/PB7, SPI3, and peripheral/DMA register writes. The emulator test
 matches the complete stock write trace from zero, all-one, and mixed starting
 register states. `gen2_board_gpio_lcd()` configures PB9, PF2, PB8, and PB5
-in stock order; its final pin registers match stock from zero and all-one
-starting states. These pieces are connected by the offline standalone
+in stock order; its ordered write trace and final pin registers match stock
+from zero and all-one starting states. These pieces are connected by the offline standalone
 `gen2_main`, but frame drawing and board behavior still need validation. The
 command stream alone does not identify the LCD controller with certainty.
 

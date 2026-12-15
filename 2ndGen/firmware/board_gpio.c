@@ -18,10 +18,20 @@ static void configure(const ScanGpioBus *bus, unsigned port,
 {
     void *context = bus->context;
     const uint32_t pcr = GPIO_PCR_BASE + 0x40u * port + 4u * pin;
+    /* Stock GPIO configuration updates these fields one at a time before
+     * changing the output latch. Keep the intermediate register writes. */
+    static const uint16_t fields[] = {
+        0x4000u, 0x1000u, 0x0200u, 0x0040u,
+        0x0004u, 0x0030u, 0x8000u, 0x0002u,
+    };
     bus->write16(GPIO_PWPR, 0xa501u, context);
-    bus->write16(pcr,
-                 (bus->read16(pcr, context) & (uint16_t)~0xd276u) | mode,
-                 context);
+    for (unsigned index = 0u; index < sizeof(fields) / sizeof(fields[0]);
+         ++index) {
+        const uint16_t previous = bus->read16(pcr, context);
+        bus->write16(pcr,
+                     (uint16_t)((previous & (uint16_t)~fields[index]) |
+                                (mode & fields[index])), context);
+    }
     bus->write16(pcr + 2u,
                  bus->read16(pcr + 2u, context) & (uint16_t)~0x100u,
                  context);

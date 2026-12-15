@@ -11,6 +11,7 @@ from emulate_probe import (
     ProbeEmulator, STOCK_UI, UC_ARM_REG_LR, UC_ARM_REG_PC,
     UC_ARM_REG_R0, UC_ARM_REG_SP, UC_HOOK_CODE,
 )
+from unicorn import UC_HOOK_MEM_WRITE
 
 HERE = Path(__file__).resolve().parent
 BUS, CONFIG = 0x20013000, 0x20013100
@@ -47,6 +48,14 @@ class BoardGpioTests(unittest.TestCase):
                                  struct.pack("<3I", READ | 1, WRITE | 1, 0))
         self.target.uc.hook_add(UC_HOOK_CODE, self._io)
         self.regs = {}
+        self.stock_writes = []
+        self.target_writes = []
+
+        def capture_stock(uc, access, address, width, value, user_data):
+            if 0x40053000 <= address < 0x40055000:
+                self.stock_writes.append((address, width, value))
+
+        self.stock.uc.hook_add(UC_HOOK_MEM_WRITE, capture_stock)
 
     def _io(self, uc, address, size, user_data) -> None:
         if address not in (READ, WRITE):
@@ -56,7 +65,9 @@ class BoardGpioTests(unittest.TestCase):
             uc.reg_write(UC_ARM_REG_R0, self.regs.get(register, 0))
         else:
             from unicorn.arm_const import UC_ARM_REG_R1
-            self.regs[register] = uc.reg_read(UC_ARM_REG_R1) & 0xffff
+            value = uc.reg_read(UC_ARM_REG_R1) & 0xffff
+            self.regs[register] = value
+            self.target_writes.append((register, 2, value))
         uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
 
     def call_target(self, name: str) -> int:
@@ -94,6 +105,8 @@ class BoardGpioTests(unittest.TestCase):
     def test_early_main_gpio_and_task_start(self) -> None:
         self.stock_early()
         self.assertEqual(self.call_target("gen2_board_gpio_early"), 1)
+        self.assertEqual(len(self.stock_writes), 36)
+        self.assertEqual(self.target_writes, self.stock_writes)
         self.compare_registers()
         self.assertEqual(self.regs[0x40053c00], 0x44)
         self.assertEqual(self.regs[0x40053c44], 0x66)
@@ -107,6 +120,7 @@ class BoardGpioTests(unittest.TestCase):
         finally:
             STOCK_UI.update(selectors)
         self.assertEqual(self.call_target("gen2_board_gpio_task_start"), 1)
+        self.assertEqual(self.target_writes, self.stock_writes)
         self.compare_registers()
         self.assertEqual(self.regs[0x40053c48], 0x66)
 
@@ -152,8 +166,11 @@ class BoardGpioTests(unittest.TestCase):
                 for address in addresses:
                     self.stock.uc.mem_write(address,
                                             struct.pack("<H", seed))
+                self.stock_writes.clear()
+                self.target_writes.clear()
                 self.stock.call(0x9ab0)
                 self.assertEqual(self.call_target("gen2_board_gpio_lcd"), 1)
+                self.assertEqual(self.target_writes, self.stock_writes)
                 for address in addresses:
                     self.assertEqual(
                         self.regs[address],
