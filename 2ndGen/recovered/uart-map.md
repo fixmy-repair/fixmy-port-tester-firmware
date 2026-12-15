@@ -10,6 +10,7 @@ is application code; the resident bootloader's UART entry remains unread.
 | `0x10234` literal | Interrupt callback pointer `0xD9D1`. |
 | `0xD9D0` callback | Reads USART3's received byte and passes it to parser `0x10678`. |
 | `0x10158` interrupt setup | Assigns source `0x121` (289, `USART3_RI`) to interrupt slot 1, then enables receive, transmit, and receive interrupt. |
+| `0x101CE` priority path | For nonnegative IRQ slot 1, loads the `0xE000E400` NVIC priority base. The neighboring `0x101BE` system-handler path uses `0xE000ED18` only for negative exception numbers. |
 | `0xF874` | Sends each packet byte through USART3 at `0x40021000`, waiting for the transmission-complete flag after each byte. |
 | `0x109xx` F5 handler | Sends the ACK, then writes `0x05FA0004` with preserved priority grouping to `SCB->AIRCR` at `0xE000ED0C` to reset. |
 

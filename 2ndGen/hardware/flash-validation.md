@@ -56,7 +56,8 @@ current rebuilt local updater file has 33,812 application bytes and SHA-256
 The first candidate also wrote the USART3 interrupt priority to
 `0xE000ED18`, which is in the system handler priority block, instead of
 NVIC priority register `0xE000E400`. The local CMSIS Cortex-M4 header places
-`NVIC->IP[0]` at that latter address; `timer4_tick.c` already used it.
+`NVIC->IP[0]` at that latter address; stock task-0 disassembly also takes the
+`0xE000E400` path for nonnegative IRQ slot 1. `timer4_tick.c` already used it.
 The USART source now targets `0xE000E400`, and its Thumb emulator check also
 asserts that `0xE000ED18` is left unchanged. This is a real register-address
 error in the flashed source, but it does not by itself prove why the screen
