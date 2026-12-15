@@ -1,4 +1,4 @@
-/* Standalone app startup. This candidate has not run on a physical tester.
+/* Standalone app startup. Boot on the physical tester remains unverified.
  * The resident bootloader is outside the application image. */
 .syntax unified
 .cpu cortex-m4
