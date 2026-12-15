@@ -128,9 +128,19 @@ used by its long-press shutdown. A stock-versus-replacement Thumb comparison
 matches the condition across the 3.2 V boundary and with PB10 low. The
 physical ADC scale and power-latch response remain unverified.
 
-The current **offline, unflashed** replacement has 34,116 application bytes
-and 34,132 updater bytes, SHA-256
-`a0fce734485c56d35dc56b44b4257ee7facc6d9292b5b3c4e08ab7b52aa15b7a`.
+## Ordered USART3 pin setup finding
+
+The stock UART initializer uses separate GPIO unlock cycles for PB12 and
+PB13. It writes each function selector twice, clearing PFS bit 8 on the
+second write. The first standalone image set both pins in one cycle and left
+bit 8 unchanged. The replacement now matches stock's first nine ordered
+clock-gate/GPIO writes under seeded register contents. The serial path has
+not been tested on hardware since this correction, so the cause of the
+black screen and missing `E1` reply remains unknown.
+
+The current **offline, unflashed** replacement has 34,128 application bytes
+and 34,144 updater bytes, SHA-256
+`e57b8c75660e1dce14b3b02f3ffd7e00b8c0157025bced7b8f8e8168ddd2ddec`.
 The packet plan has 175 frames. The linked boot and LCD startup emulator
 checks pass, and `flash_image.py` validates the image in dry-run mode.
 Do not mistake it for the 33,784-byte image sent in the failed transfer.

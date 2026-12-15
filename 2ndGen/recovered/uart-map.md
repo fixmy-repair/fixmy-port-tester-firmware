@@ -36,3 +36,12 @@ and reject an invalid clock before any writes. The
 second-generation clock tree and peripheral behavior remain unverified on
 hardware. The [clock trace](clock-map.md) derives an expected 84 MHz PCLK1
 from the stock PLL and bus-divider setup.
+
+The stock task-0 initializer configures PB12 and PB13 in separate GPIO unlock
+cycles. Each pin receives its selected function, then a second write clears
+PFS bit 8 before GPIO is locked. A seeded trace gives PB12 `0xFFE0 → 0xFEE0`
+and PB13 `0xFFE1 → 0xFEE1`. The first standalone image used one unlock cycle
+and omitted the second write, potentially leaving bit 8 set after the
+bootloader. The replacement now matches all nine ordered clock-gate/GPIO
+writes against stock Thumb execution. Whether this caused the failed board
+boot or absent UART reply is unknown.

@@ -45,6 +45,19 @@ static int divider(uint32_t pclk1_hz, uint32_t *brr, uint32_t *fraction_enable)
     return 1;
 }
 
+static void configure_uart_pin(const Gen2Usart3StartupBus *bus,
+                               uint32_t pfs, uint16_t function)
+{
+    void *context = bus->context;
+    bus->write16(GPIO_PWPR, 0xa501u, context);
+    const uint16_t selected =
+        (bus->read16(pfs, context) & (uint16_t)~0x3fu) | function;
+    bus->write16(pfs, selected, context);
+    /* The stock pin helper then clears PFS bit 8 before relocking GPIO. */
+    bus->write16(pfs, selected & (uint16_t)~0x100u, context);
+    bus->write16(GPIO_PWPR, 0xa500u, context);
+}
+
 int gen2_usart3_prepare(const Gen2Usart3StartupBus *bus, uint32_t pclk1_hz)
 {
     uint32_t brr, fractional;
@@ -55,16 +68,8 @@ int gen2_usart3_prepare(const Gen2Usart3StartupBus *bus, uint32_t pclk1_hz)
     void *context = bus->context;
     bus->write32(PWC_FCG1, bus->read32(PWC_FCG1, context) & ~0x04000000u,
                  context);
-    uint16_t old_lock = bus->read16(GPIO_PWPR, context);
-    bus->write16(GPIO_PWPR, 0xa501u, context);
-    bus->write16(GPIO_PFSRB12,
-                 (bus->read16(GPIO_PFSRB12, context) & (uint16_t)~0x3fu) | 0x20u,
-                 context);
-    bus->write16(GPIO_PFSRB13,
-                 (bus->read16(GPIO_PFSRB13, context) & (uint16_t)~0x3fu) | 0x21u,
-                 context);
-    bus->write16(GPIO_PWPR, (old_lock & 1u) ? 0xa501u : 0xa500u,
-                 context);
+    configure_uart_pin(bus, GPIO_PFSRB12, 0x20u);
+    configure_uart_pin(bus, GPIO_PFSRB13, 0x21u);
     bus->write32(USART3 + 0x0cu, 0x80008000u | (fractional << 29), context);
     bus->write32(USART3 + 0x10u, 0u, context);
     bus->write32(USART3 + 0x14u, 0u, context);

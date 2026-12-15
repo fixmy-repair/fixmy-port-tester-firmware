@@ -11,6 +11,7 @@ from emulate_probe import (
     ProbeEmulator, UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0,
     UC_ARM_REG_R1, UC_HOOK_CODE,
 )
+from unicorn import UC_HOOK_MEM_WRITE
 
 HERE = Path(__file__).resolve().parent
 BUS = 0x20013000
@@ -98,6 +99,32 @@ class UsartStartupTests(unittest.TestCase):
         self.assertEqual(self.call("gen2_usart3_prepare", pclk=84_000_000), 1)
         self.assertEqual(self.regs[USART3 + 8], 0x9f3)
         self.assertEqual(self.regs[USART3 + 0x0c], 0xa000800c)
+
+    def test_pin_setup_write_order_matches_stock(self) -> None:
+        stock = ProbeEmulator()
+        stock.uc.mem_map(0x40000000, 0x60000)
+        stock.uc.mem_write(0x4005403c, b"\xff")
+        stock.call(0xc700, max_instructions=100000)
+        for address, value, width in (
+                (0x1fff8004, 168_000_000, 4),
+                (0x40051060, 0x1ff, 4),
+                (0x40048004, 0xffffffff, 4),
+                (0x40053bfc, 0xa500, 2),
+                (0x40053c72, 0xffc1, 2),
+                (0x40053c76, 0xffc2, 2)):
+            stock.uc.mem_write(address, value.to_bytes(width, "little"))
+        stock_writes = []
+
+        def capture(uc, access, address, width, value, user_data):
+            if address == 0x40048004 or 0x40053bfc <= address <= 0x40053c76:
+                stock_writes.append((address, value))
+
+        stock.uc.hook_add(UC_HOOK_MEM_WRITE, capture)
+        stock.call(0x10158, max_instructions=300000)
+        self.assertEqual(self.call("gen2_usart3_prepare", pclk=84_000_000), 1)
+        self.assertEqual(self.writes[:9], stock_writes)
+        self.assertEqual(self.regs[0x40053c72], 0xfee0)
+        self.assertEqual(self.regs[0x40053c76], 0xfee1)
 
     def test_stock_task0_uart_registers_at_three_clocks(self) -> None:
         # Execute the supplied stock image's clock and task-0 initializer,
