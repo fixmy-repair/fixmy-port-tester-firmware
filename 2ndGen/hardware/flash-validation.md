@@ -169,6 +169,14 @@ for the black screen, but cannot be verified on hardware until the tester can
 be recovered. The bootloader remains unread; do not send another update
 command without a verified recovery path.
 
+`recovered/test_first_flash_clock_failure.py` rebuilds the **exact transmitted
+image** and verifies its recorded SHA-256 before executing its clock routine.
+With only the real XTAL and PLL bits set (`0x28`), that image returns setup
+failure and does not select the PLL. With XTAL and bit 6 set (`0x48`), it
+incorrectly returns success and selects the PLL. This confirms the bug in the
+bytes sent to the device; it does not prove what status bits or program
+counter the physical MCU had after the transfer.
+
 The current **offline, unflashed** replacement still has 34,552 application
 bytes and 34,568 updater bytes; its new SHA-256 is
 `1cfc0431be8d685df6ffcb58093259befd78857873a4611c67c304f431723cb1`.
