@@ -154,6 +154,24 @@ It maps HDMI pins 1–8, 11–19 to reported USB-C contacts and stock scan
 positions. Pins 9 and 10, electrical independence, and the reverse plug
 orientation still need direct measurement.
 
+## Friend beta bundle
+
+`py -3.13 2ndGen/package_beta.py` builds the latest standalone Gen2 updater
+image and a Windows GUI flasher, then writes
+`2ndGen/build/FixMY-Gen2-Beta-v0.4.7.zip`. The archive contains the EXE,
+exact BIN, SHA-256 manifest, and [test instructions](FRIEND-BETA-README.txt).
+Building requires the local verified stock BIN and extracted font include,
+GNU Arm tools, PyInstaller, and pyserial. The packaging script runs the EXE's
+offline image self-check before creating the ZIP. The flasher sends no update
+commands until the operator selects Flash; it checks the `E1` response before
+the first erase command and checks each update acknowledgement.
+
+**Hardware status:** the earlier standalone candidate caused a black screen
+on the only tested Gen2 unit. The current image includes offline startup and
+UART corrections but has not booted on hardware. This bundle is for an
+informed spare-device test, not a verified release. A failed boot may require
+SWD recovery. The resident bootloader has not been dumped.
+
 ## Layout
 
 - `hardware/`: photos and measured second-generation board behavior.
