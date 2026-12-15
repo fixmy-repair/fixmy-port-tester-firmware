@@ -229,6 +229,16 @@ separately. This confirms composition in a mapped MMIO model, not physical
 analog readings, display timing, interrupt delivery, flash programming, or
 bootloader acceptance.
 
+`test_lcd_hardware_emulated.py` runs the linked reset and peripheral setup
+through the actual LCD SPI/GPIO buses. With simulated SPI3 transmit-ready
+status, it reaches the first-page setup, sends the full initialization byte
+stream, and observes the final display-on command. It bypasses only elapsed
+delay loops and page drawing. This closes the earlier gap where the linked
+boot test always stubbed LCD hardware initialization. The stock delay at
+`0x6E10` also divides the core-clock value by 10,000 and loops once per
+requested tick, matching the replacement's delay structure. Neither check
+establishes whether the physical LCD or MCU reached this path after flashing.
+
 Run the complete offline firmware checks with:
 
 ```powershell

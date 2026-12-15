@@ -83,3 +83,17 @@ bits 16–23 from the data register and sets `CR1` bits `0x88` after the parser.
 The standalone receive path now reproduces that control-register side effect;
 its focused and linked-image emulator checks pass. No board-level serial
 waveform or recovery entry has been verified.
+
+## Linked display startup check
+
+The linked-image boot test previously stubbed the LCD hardware call. A new
+emulation check now runs the actual SPI3 setup, LCD GPIO setup, reset toggles,
+command/data transport, and complete LCD initialization from reset through
+the first-page setup. With the SPI3 transmit-ready flag modeled as ready, it
+completes all 33 commands and reaches the display-on command `0x29`.
+Only elapsed delay loops and page drawing are bypassed. The stock delay
+routine uses the same core-clock/10,000 loop pattern as the reconstruction.
+This rules out an obvious integration break in the modeled LCD path; it does
+not establish physical SPI status, display power, bootloader copy, or why the
+flashed first candidate left the screen black. The revised image remains
+unflashed pending a verified recovery path.
