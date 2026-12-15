@@ -47,6 +47,17 @@ wait-cycle setup. The flashed standalone candidate omitted it. The source
 now performs those writes before C startup, and the reset emulator check
 passes. This is a plausible cause of the black screen, **not a proven cause**:
 the serial link cannot observe where the MCU stopped. The revised candidate
-has not been sent to the device. Its rebuilt local updater file has 33,812
-application bytes and SHA-256
-`965e61a7d25330156a34b2b73dfab2005f1fc22b97d68b2d37fadc358f918fa6`.
+has not been sent to the device. After the USART correction below, the
+current rebuilt local updater file has 33,812 application bytes and SHA-256
+`661969842acafb42b29a02cb0f84bd16da58f9fc299c8cb46921260da754d4dd`.
+
+## Offline USART interrupt finding
+
+The first candidate also wrote the USART3 interrupt priority to
+`0xE000ED18`, which is in the system handler priority block, instead of
+NVIC priority register `0xE000E400`. The local CMSIS Cortex-M4 header places
+`NVIC->IP[0]` at that latter address; `timer4_tick.c` already used it.
+The USART source now targets `0xE000E400`, and its Thumb emulator check also
+asserts that `0xE000ED18` is left unchanged. This is a real register-address
+error in the flashed source, but it does not by itself prove why the screen
+stayed black or the serial ping failed. No revised image has been sent.

@@ -9,7 +9,7 @@
 #define GPIO_PFSRB12 0x40053c72u
 #define GPIO_PFSRB13 0x40053c76u
 #define INTC_SEL1 0x40051060u
-#define NVIC_IPR0 0xe000ed18u
+#define NVIC_IPR0 0xe000e400u
 #define NVIC_ICPR0 0xe000e280u
 #define NVIC_ISER0 0xe000e100u
 #define BAUD 1000000u

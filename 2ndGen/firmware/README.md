@@ -185,6 +185,10 @@ C code, including when the resident bootloader leaves CPACR disabled. After
 the failed boot check, it also gained the exact five-write SRAM3 wait-cycle
 sequence from the stock reset handler. This revised source passes the reset
 emulator check but has not been transferred to the tester.
+The flashed build also used the system handler priority address for USART3's
+IRQ1; `usart3_startup.c` now writes the proper NVIC priority register. This
+correction passes the USART startup and linked boot emulation checks, and is
+likewise untested on hardware.
 `battery.c` now reproduces the stock ADC5 filter, PB10 charging animation,
 and battery icon levels. Its numeric result matches the stock callback in
 Thumb emulation, and the linked app uses it on Type-C and Lightning pages.

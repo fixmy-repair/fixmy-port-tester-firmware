@@ -45,7 +45,8 @@ class UsartStartupTests(unittest.TestCase):
         self.regs = {
             0x40048004: 0xffffffff, 0x40053bfc: 0xa500,
             0x40053c72: 0xffc1, 0x40053c76: 0xffc2,
-            0xe000ed18: 0x12345678,
+            0xe000e400: 0x12345678,
+            0xe000ed18: 0x87654321,
         }
         self.writes = []
         self.emulator.uc.hook_add(UC_HOOK_CODE, self._io)
@@ -79,7 +80,8 @@ class UsartStartupTests(unittest.TestCase):
         self.assertEqual(self.regs[USART3 + 8], 0x57f)
         self.assertEqual(self.regs[USART3 + 0x10], 0x8000800c)
         self.assertEqual(self.regs[0x40051060], 289)
-        self.assertEqual(self.regs[0xe000ed18], 0x12342078)
+        self.assertEqual(self.regs[0xe000e400], 0x12342078)
+        self.assertEqual(self.regs[0xe000ed18], 0x87654321)
         self.assertNotIn(0xe000e100, self.regs)
 
     def test_fractional_clock_and_irq_activation(self) -> None:

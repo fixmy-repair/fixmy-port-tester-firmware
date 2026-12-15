@@ -46,7 +46,7 @@ def read_ack(link: object, command: int, timeout: float) -> int:
                 break
         if len(pending) > 261:
             del pending[:-261]
-    raise TimeoutError(f"no valid F{command & 0xF:X} acknowledgement")
+    raise TimeoutError(f"no valid 0x{command:02X} acknowledgement")
 
 
 def send_checked(link: object, request: bytes, timeout: float) -> int:

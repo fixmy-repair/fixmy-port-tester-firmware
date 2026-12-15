@@ -1,8 +1,8 @@
 """Rebuild the exact first Gen 2 image that produced a black screen.
 
-Offline forensic helper only. It restores the pre-fix startup text in a
-temporary assembler file, checks the resulting updater BIN against the hash
-recorded at the time of transfer, and saves it under the ignored build dir.
+Offline forensic helper only. It restores the pre-fix SRAM startup text and
+USART3 priority address in temporary source files, then checks the BIN
+against the hash recorded at transfer and saves it under the ignored build dir.
 It never opens a serial port or writes device flash.
 """
 
@@ -39,6 +39,14 @@ def main() -> None:
     original = startup[:begin] + startup[end:]
     temporary_startup = BUILD / "first-flash-startup.S"
     temporary_startup.write_text(original, encoding="utf-8")
+    usart = (FIRMWARE / "usart3_startup.c").read_text(encoding="utf-8")
+    current_priority = "#define NVIC_IPR0 0xe000e400u"
+    if usart.count(current_priority) != 1:
+        raise RuntimeError("USART3 priority source no longer matches the known fix")
+    temporary_usart = BUILD / "first-flash-usart3_startup.c"
+    temporary_usart.write_text(
+        usart.replace(current_priority, "#define NVIC_IPR0 0xe000ed18u"),
+        encoding="utf-8")
     elf = BUILD / "first-flash-failed.elf"
     payload_file = BUILD / "first-flash-failed-app.bin"
     image_file = BUILD / "first-flash-failed-updater.bin"
@@ -47,9 +55,11 @@ def main() -> None:
         "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard", "-Os",
         "-std=c11", "-Wall", "-Wextra", "-Werror",
         "-ffreestanding", "-fno-builtin", "-nostdlib",
-        "-Wl,--no-undefined", "-T", str(FIRMWARE / "app.ld"),
+        "-Wl,--no-undefined", "-I", str(FIRMWARE),
+        "-T", str(FIRMWARE / "app.ld"),
         str(temporary_startup),
-        *(str(FIRMWARE / name) for name in SOURCES),
+        *(str(temporary_usart if name == "usart3_startup.c" else FIRMWARE / name)
+          for name in SOURCES),
         "-lgcc", "-o", str(elf),
     ]
     subprocess.run(command, check=True)
