@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 typedef uint16_t (*Gen2Read16)(uint32_t address, void *context);
+typedef void (*Gen2Write8)(uint32_t address, uint8_t value, void *context);
 typedef void (*Gen2Write16)(uint32_t address, uint16_t value, void *context);
 typedef uint32_t (*Gen2Read32)(uint32_t address, void *context);
 typedef void (*Gen2Write32)(uint32_t address, uint32_t value, void *context);
@@ -13,6 +14,7 @@ typedef struct {
     Gen2Write16 write16;
     Gen2Read32 read32;
     Gen2Write32 write32;
+    Gen2Write8 write8;
     void *context;
 } Gen2Usart3StartupBus;
 

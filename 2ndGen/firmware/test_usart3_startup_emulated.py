@@ -19,6 +19,7 @@ READ16 = 0x21000
 WRITE16 = 0x21010
 READ32 = 0x21020
 WRITE32 = 0x21030
+WRITE8 = 0x21040
 USART3 = 0x40021000
 
 
@@ -41,8 +42,9 @@ class UsartStartupTests(unittest.TestCase):
     def setUp(self) -> None:
         self.emulator = ProbeEmulator()
         self.emulator.uc.mem_write(self.base, self.code)
-        self.emulator.uc.mem_write(BUS, struct.pack("<IIIII",
-            READ16 | 1, WRITE16 | 1, READ32 | 1, WRITE32 | 1, 0))
+        self.emulator.uc.mem_write(BUS, struct.pack("<IIIIII",
+            READ16 | 1, WRITE16 | 1, READ32 | 1, WRITE32 | 1,
+            WRITE8 | 1, 0))
         self.regs = {
             0x40048004: 0xffffffff, 0x40053bfc: 0xa500,
             0x40053c72: 0xffc1, 0x40053c76: 0xffc2,
@@ -50,10 +52,11 @@ class UsartStartupTests(unittest.TestCase):
             0xe000ed18: 0x87654321,
         }
         self.writes = []
+        self.trace = []
         self.emulator.uc.hook_add(UC_HOOK_CODE, self._io)
 
     def _io(self, uc, address, size, user_data) -> None:
-        if address not in (READ16, WRITE16, READ32, WRITE32):
+        if address not in (READ16, WRITE16, READ32, WRITE32, WRITE8):
             return
         target = uc.reg_read(UC_ARM_REG_R0)
         if address in (READ16, READ32):
@@ -64,8 +67,15 @@ class UsartStartupTests(unittest.TestCase):
             value = uc.reg_read(UC_ARM_REG_R1)
             if address == WRITE16:
                 value &= 0xffff
+            elif address == WRITE8:
+                value &= 0xff
             self.writes.append((target, value))
+            self.trace.append((target, 4 if address == WRITE32 else
+                               2 if address == WRITE16 else 1, value))
             self.regs[target] = value
+            if target == 0xe000e401:
+                self.regs[0xe000e400] = (
+                    (self.regs[0xe000e400] & ~0xff00) | (value << 8))
         uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
 
     def call(self, name: str, *, pclk: int = 0) -> int:
@@ -79,7 +89,7 @@ class UsartStartupTests(unittest.TestCase):
         self.assertEqual(self.regs[0x40053c76] & 0x3f, 0x21)
         self.assertEqual(self.regs[0x40053bfc], 0xa500)
         self.assertEqual(self.regs[USART3 + 8], 0x5ff)
-        self.assertEqual(self.regs[USART3 + 0x0c], 0x8000800c)
+        self.assertEqual(self.regs[USART3 + 0x0c], 0x80008000)
         self.assertEqual(self.regs[USART3 + 0x10], 0)
         self.assertEqual(self.regs[0x40051060], 289)
         self.assertEqual(self.regs[0xe000e400], 0x12342078)
@@ -89,7 +99,7 @@ class UsartStartupTests(unittest.TestCase):
     def test_fractional_clock_and_irq_activation(self) -> None:
         self.assertEqual(self.call("gen2_usart3_prepare", pclk=50_000_000), 1)
         self.assertEqual(self.regs[USART3 + 8], 0x5f5)
-        self.assertEqual(self.regs[USART3 + 0x0c], 0xa000800c)
+        self.assertEqual(self.regs[USART3 + 0x0c], 0xa0008000)
         self.call("gen2_usart3_enable_rx_irq")
         self.assertEqual(self.regs[0xe000e280], 2)
         self.assertEqual(self.regs[0xe000e100], 2)
@@ -98,7 +108,7 @@ class UsartStartupTests(unittest.TestCase):
     def test_stock_inferred_84mhz_pclk1(self) -> None:
         self.assertEqual(self.call("gen2_usart3_prepare", pclk=84_000_000), 1)
         self.assertEqual(self.regs[USART3 + 8], 0x9f3)
-        self.assertEqual(self.regs[USART3 + 0x0c], 0xa000800c)
+        self.assertEqual(self.regs[USART3 + 0x0c], 0xa0008000)
 
     def test_pin_setup_write_order_matches_stock(self) -> None:
         stock = ProbeEmulator()
@@ -114,10 +124,14 @@ class UsartStartupTests(unittest.TestCase):
                 (0x40053c76, 0xffc2, 2)):
             stock.uc.mem_write(address, value.to_bytes(width, "little"))
         stock_writes = []
+        stock_trace = []
 
         def capture(uc, access, address, width, value, user_data):
             if address == 0x40048004 or 0x40053bfc <= address <= 0x40053c76:
                 stock_writes.append((address, value))
+            if 0x40000000 <= address < 0x40060000 or \
+                    0xe000e000 <= address < 0xe000f000:
+                stock_trace.append((address, width, value))
 
         stock.uc.hook_add(UC_HOOK_MEM_WRITE, capture)
         stock.call(0x10158, max_instructions=300000)
@@ -125,6 +139,9 @@ class UsartStartupTests(unittest.TestCase):
         self.assertEqual(self.writes[:9], stock_writes)
         self.assertEqual(self.regs[0x40053c72], 0xfee0)
         self.assertEqual(self.regs[0x40053c76], 0xfee1)
+        self.call("gen2_usart3_enable_rx_irq")
+        self.assertEqual(len(stock_trace), 66)
+        self.assertEqual(self.trace, stock_trace)
 
     def test_stock_task0_uart_registers_at_three_clocks(self) -> None:
         # Execute the supplied stock image's clock and task-0 initializer,

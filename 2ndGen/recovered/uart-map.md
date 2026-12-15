@@ -28,9 +28,9 @@ transmission-complete wait, receive-error handling, and post-ACK reset path.
 selectors, 8x-oversampled 1 Mbaud UART registers, and interrupt source 289
 on IRQ1. Its baud divider takes the already-configured PCLK1 frequency as an
 argument; the stock library computes PCLK1 from `SystemCoreClock` and the
-CMU divider, then applies the USART prescaler. The new module leaves the IRQ
-disabled until a future app installs an IRQ1 vector that calls
-`ota_usart3_service`. Thumb-emulated tests check the register writes for
+CMU divider, then applies the USART prescaler. The standalone app installs
+its IRQ1 vector at reset and enables that IRQ only after the OTA runtime is
+ready. Thumb-emulated tests check the register writes for
 48, 50, and 84 MHz PCLK1 against execution of the stock task-0 initializer
 and reject an invalid clock before any writes. The
 second-generation clock tree and peripheral behavior remain unverified on
@@ -45,3 +45,14 @@ and omitted the second write, potentially leaving bit 8 set after the
 bootloader. The replacement now matches all nine ordered clock-gate/GPIO
 writes against stock Thumb execution. Whether this caused the failed board
 boot or absent UART reply is unknown.
+
+The stock task-0 trace has 66 MMIO writes from clock gate through receive
+interrupt enable. Its USART sequence starts with `CR1=0x801B0000` to clear
+error conditions, clears `CR2`/`CR3`, initializes `BRR=0xFFFF`, steps through
+field writes, then writes the derived baud value. It routes source 289,
+writes IRQ1 priority as a single byte, clears pending IRQ1, enables IRQ1,
+and writes `CR1` receive/transmit bits in three stages. The standalone
+initializer now matches the entire ordered trace, including byte, halfword,
+and word widths, with nonzero seeded GPIO and priority registers. The
+application keeps IRQ1 disabled until its handler and OTA runtime are ready.
+The full trace is an emulator comparison; the board has not run this build.

@@ -138,9 +138,17 @@ clock-gate/GPIO writes under seeded register contents. The serial path has
 not been tested on hardware since this correction, so the cause of the
 black screen and missing `E1` reply remains unknown.
 
-The current **offline, unflashed** replacement has 34,128 application bytes
-and 34,144 updater bytes, SHA-256
-`e57b8c75660e1dce14b3b02f3ffd7e00b8c0157025bced7b8f8e8168ddd2ddec`.
-The packet plan has 175 frames. The linked boot and LCD startup emulator
+The stock USART3 initializer continues for 57 more MMIO writes. The former
+replacement reached the final register state through a shorter sequence. It
+now matches all 66 ordered writes, including register access widths, the
+early error clear, the intermediate `BRR=0xFFFF`, IRQ priority byte write,
+and three-stage receive enable. The linked boot and LCD startup emulator
+checks pass with this revision. These checks do not show that the resident
+bootloader accepted or ran the new application.
+
+The current **offline, unflashed** replacement has 34,552 application bytes
+and 34,568 updater bytes, SHA-256
+`7637f8fc8570af762459152c53a98337777ed085506eb0a4f60c1577b2b53321`.
+The packet plan has 177 frames. The linked boot and LCD startup emulator
 checks pass, and `flash_image.py` validates the image in dry-run mode.
 Do not mistake it for the 33,784-byte image sent in the failed transfer.

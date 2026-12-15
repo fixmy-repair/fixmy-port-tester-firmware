@@ -200,6 +200,11 @@ emulation; this is not a physical serial-link validation.
 The PB12/PB13 UART pin setup now also follows stock's separate unlock cycles
 and second selector write that clears PFS bit 8. Its first nine MMIO writes
 match a seeded stock trace; the initial flashed image lacked those writes.
+The USART control, baud, interrupt-route, and receive-enable sequence now
+matches all 66 stock task-0 MMIO writes with their access widths. In
+particular, `CR1` error bits are cleared before baud configuration, and
+receive is enabled after the OTA runtime and IRQ handler are ready. This
+still needs a physical serial test after recovery.
 The stock receive callback extracts the incoming byte from data-register
 bits 16–23 and sets `CR1` bits `0x88` after dispatch. The standalone UART
 handler now matches those observed actions in a focused Thumb check.
