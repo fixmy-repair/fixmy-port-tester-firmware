@@ -146,9 +146,31 @@ and three-stage receive enable. The linked boot and LCD startup emulator
 checks pass with this revision. These checks do not show that the resident
 bootloader accepted or ran the new application.
 
-The current **offline, unflashed** replacement has 34,552 application bytes
+The preceding **offline, unflashed** replacement had 34,552 application bytes
 and 34,568 updater bytes, SHA-256
 `7637f8fc8570af762459152c53a98337777ed085506eb0a4f60c1577b2b53321`.
 The packet plan has 177 frames. The linked boot and LCD startup emulator
 checks pass, and `flash_image.py` validates the image in dry-run mode.
 Do not mistake it for the 33,784-byte image sent in the failed transfer.
+
+## PLL readiness mask finding
+
+The stock clock code calls status source 2 when waiting for the PLL. Direct
+execution of its status helper at `0x6018` confirms source 2 reads bit 5 of
+`CMU_STATUS` (`0x4005403C`); bit 6 corresponds to source 3. The first flashed
+replacement checked bit 6 for PLL readiness. If the physical tester reports
+only the XTAL and PLL bits (`0x28`), that replacement cannot progress through
+clock startup, before USART and LCD setup. Prior emulators had seeded all
+status bits, masking the error. They now seed only `0x28`, and the stock and
+replacement clock traces, linked boot, and linked LCD startup checks pass.
+The stock XTAL helper also continues after `0x1000` polls without readiness;
+the replacement now matches that behavior. This is a plausible explanation
+for the black screen, but cannot be verified on hardware until the tester can
+be recovered. The bootloader remains unread; do not send another update
+command without a verified recovery path.
+
+The current **offline, unflashed** replacement still has 34,552 application
+bytes and 34,568 updater bytes; its new SHA-256 is
+`1cfc0431be8d685df6ffcb58093259befd78857873a4611c67c304f431723cb1`.
+The packet plan remains 177 frames. `flash_image.py` validated the file in
+dry-run mode without opening a serial port.

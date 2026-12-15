@@ -66,10 +66,14 @@ start the physical scanner, or power down the tester; their output actions
 need integration into the standalone application.
 
 `clock_tree.c` reconstructs the stock bus-divider, PLL, flash wait, and clock
-source sequence. Its emulator test compares the final peripheral registers
-with stock code under two initial register states and verifies that a PLL
-timeout leaves the previous clock source selected. The derived 168 MHz core
-and 84 MHz PCLK1 inputs still need physical confirmation before hardware use.
+source sequence. Its emulator test compares all 46 ordered MMIO writes and
+final registers with stock code under two initial register states. Direct
+execution of the stock status helper confirms XTAL ready at bit 3 and PLL
+ready at bit 5 of `CMU_STATUS`; bit 6 is another source. The XTAL helper
+continues after `0x1000` unsuccessful polls, while a PLL timeout leaves the
+previous clock source selected. The first hardware-flashed replacement
+incorrectly watched bit 6, which may explain its black screen. The derived
+168 MHz core and 84 MHz PCLK1 inputs still need physical confirmation.
 
 `board_gpio.c` reconstructs the stock early PA0/PB1/PB10 GPIO setup and the
 PB1/PB2 level sequence around task start. It also reads the PA0 button input.

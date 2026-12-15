@@ -45,13 +45,13 @@ class ClockTreeTests(unittest.TestCase):
         self.stock = ProbeEmulator()
         self.stock.uc.mem_map(0x40000000, 0x60000)
         self.stock.uc.mem_write(0x4005403c,
-                                struct.pack("<I", 0xffffffff))
+                                struct.pack("<I", 0x28))
         self.target = ProbeEmulator()
         self.target.uc.mem_write(self.base, self.code)
         self.target.uc.mem_write(BUS, struct.pack(
             "<7I", *(address | 1 for address in CALLBACKS), 0))
         self.target.uc.hook_add(UC_HOOK_CODE, self._io)
-        self.regs = {0x4005403c: 0xff}
+        self.regs = {0x4005403c: 0x28}
         self.target_writes = []
         self.stock_writes = []
 
@@ -100,6 +100,26 @@ class ClockTreeTests(unittest.TestCase):
         self.assertEqual(self.call(limit=4), 0)
         self.assertEqual(self.regs.get(0x40054026, 0) & 7, 0)
         self.assertEqual(self.regs.get(0x400543fe, 0), 0xa500)
+
+    def test_pll_status_is_bit_five_not_bit_six(self) -> None:
+        for flags, expected in ((0x20, 1), (0x40, 0)):
+            with self.subTest(flags=hex(flags)):
+                self.stock.uc.mem_write(0x4005403c, bytes((flags,)))
+                self.stock.call(0x6018, r0=2)
+                self.assertEqual(self.stock.uc.reg_read(UC_ARM_REG_R0),
+                                 expected)
+        self.regs[0x4005403c] = 0x48  # XTAL and source 3, no PLL.
+        self.assertEqual(self.call(limit=4), 0)
+
+    def test_oscillator_timeout_does_not_block_pll(self) -> None:
+        # The stock XTAL helper returns after 0x1000 unsuccessful polls.
+        # Source 2 can then still report PLL ready.
+        self.stock.uc.mem_write(0x4005403c, b"\x20")
+        self.regs[0x4005403c] = 0x20
+        self.stock.call(0xc700, max_instructions=300000)
+        self.assertEqual(self.call(limit=4), 1)
+        self.assertEqual(self.target_writes, self.stock_writes)
+        self.assertEqual(self.regs[0x40054026] & 7, 5)
 
     def test_preserves_unrelated_startup_register_bits(self) -> None:
         seeded = {0x40048000: 0x12345678,

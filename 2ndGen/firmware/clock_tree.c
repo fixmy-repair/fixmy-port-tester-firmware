@@ -76,8 +76,9 @@ int gen2_clock_prepare(const Gen2ClockBus *bus, uint32_t poll_limit)
                 bus->read8(CMU_XTALCR, context) & (uint8_t)~1u,
                 context);
     cmu_lock(bus);
-    if (!wait_ready(bus, 0x08u, poll_limit))
-        return 0;
+    /* Stock oscillator start polls status source 1 (bit 3) for at most
+     * 0x1000 reads, then continues even if it did not report ready. */
+    (void)wait_ready(bus, 0x08u, 0x1000u);
 
     cmu_unlock(bus);
     bus->write32(CMU_PLLCFGR, bus->read32(CMU_PLLCFGR, context), context);
@@ -117,7 +118,8 @@ int gen2_clock_prepare(const Gen2ClockBus *bus, uint32_t poll_limit)
                 bus->read8(CMU_PLLCR, context) & (uint8_t)~1u,
                 context);
     cmu_lock(bus);
-    if (!wait_ready(bus, 0x40u, poll_limit))
+    /* Stock source 2 is the PLL-ready flag at bit 5. Bit 6 is source 3. */
+    if (!wait_ready(bus, 0x20u, poll_limit))
         return 0;
 
     /* Match stock's temporary peripheral gating while switching to PLL. */

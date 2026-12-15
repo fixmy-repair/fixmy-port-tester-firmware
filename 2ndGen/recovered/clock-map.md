@@ -24,7 +24,13 @@ comparison now checks the complete USART register state at 48, 50, and
 the clock after the bootloader transfers control to the app.
 
 `inspect_clock.py` executes stock clock initialization at `0xC700` with
-ready flags supplied by the emulator. Its final register values include
+ready flags supplied by the emulator. Disassembly and direct execution of the
+stock status helper at `0x6018` show that source 1 (XTAL) reads bit 3 of
+`CMU_STATUS` (`0x4005403C`), while source 2 (PLL) reads bit 5. Bit 6 belongs
+to source 3. The stock XTAL start helper at `0x668C` polls at most `0x1000`
+times and continues on timeout; the later PLL check waits for bit 5. Tests
+now seed only bits 3 and 5 (`0x28`) so an incorrect bit-6 check cannot pass
+by accident. Its final register values include
 `SCFGR = 0x00112210`, `PLLCFGR = 0x11102900`, source selector `5`, and flash
 wait configuration `0x40`. The standalone `../firmware/clock_tree.c`
 now reproduces the **ordered 46 MMIO writes**, not merely the final values.
@@ -34,7 +40,10 @@ same-value peripheral-gate writes after divider setup, two intermediate
 and five separate PLL-factor writes in place of one combined write. The
 trace test executes stock and replacement Thumb code against reset-like and
 nonzero register seeds and checks every address, width, value, and order.
-Unlike the stock routine,
-it returns failure without selecting the PLL if either oscillator or PLL does
-not report ready within the caller's limit. No physical clock frequency has
-been measured yet.
+The replacement reproduces the XTAL helper's bounded polling and continuation.
+It returns failure without selecting PLL if bit 5 does not report ready within
+the caller's limit, whereas the stock PLL check waits without that limit. The
+first flashed replacement checked bit 6 instead, so it could have stalled
+before USART and display initialization even with a locked PLL. This is a
+plausible explanation for the black screen, not a hardware-confirmed cause.
+No physical clock frequency has been measured yet.

@@ -44,7 +44,7 @@ class StandaloneBootTests(unittest.TestCase):
         uc.mem_map(0x1fff8000, 0x30000)
         uc.mem_map(0x40000000, 0x60000)
         uc.mem_map(0xe000e000, 0x2000)
-        uc.mem_write(0x4005403c, b"\x48")
+        uc.mem_write(0x4005403c, b"\x28")
         uc.mem_write(0x40040046, b"\x01")
         uc.reg_write(UC_ARM_REG_C1_C0_2, 0x00f00000)
         uc.reg_write(UC_ARM_REG_FPEXC, 0x40000000)
@@ -104,7 +104,7 @@ class StandaloneBootTests(unittest.TestCase):
         uc.mem_map(0x1fff8000, 0x30000)
         uc.mem_map(0x40000000, 0x60000)
         uc.mem_map(0xe000e000, 0x2000)
-        uc.mem_write(0x4005403c, b"\x48")  # crystal and PLL ready
+        uc.mem_write(0x4005403c, b"\x28")  # XTAL bit 3 and PLL bit 5 ready
         uc.mem_write(0x40040046, b"\x01")  # ADC conversion complete
         uc.mem_write(0x40053800, b"\x01")  # released PA0 button
         uc.mem_write(0x40053810, struct.pack("<H", 0x401))  # PB0/PB10 high

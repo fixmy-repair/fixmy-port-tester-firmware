@@ -36,7 +36,7 @@ class LinkedLcdHardwareTests(unittest.TestCase):
         uc.mem_map(0x1fff8000, 0x30000)
         uc.mem_map(0x40000000, 0x60000)
         uc.mem_map(0xe000e000, 0x2000)
-        uc.mem_write(0x4005403c, b"\x48")  # XTAL and PLL locked
+        uc.mem_write(0x4005403c, b"\x28")  # XTAL bit 3 and PLL bit 5 ready
         uc.mem_write(0x40040046, b"\x01")  # ADC conversion complete
         uc.mem_write(0x40020014, b"\x20")  # SPI3 transmit ready
         uc.mem_write(0x40053800, b"\x01")  # PA0 released
