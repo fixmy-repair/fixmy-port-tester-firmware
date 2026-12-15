@@ -196,3 +196,11 @@ After the user unplugged the black-screen unit, held power while reconnecting,
 and reported that the screen remained black, COM19 still enumerated as CH340.
 The read-only `E1` test sent `A5 E1 00 00 D6 AD` and received no reply. No
 further update or flash command was sent.
+
+The subsequent summary-layout revision remains **offline and unflashed**. The
+stock `0xA56C` renderer and the replacement now produce the same contact
+names and positions in the normal and abnormal lists for mixed Type-C and
+Lightning results under Thumb emulation. The current updater image has 35,964
+application bytes and 35,980 total bytes, SHA-256
+`fc287555f87d8a0d6a1c06c079279fe51bea6289574dadc6824c966fe54255ec`.
+The updater dry run validates 184 frames without opening COM19.

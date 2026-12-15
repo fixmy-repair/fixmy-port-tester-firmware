@@ -1,5 +1,6 @@
 /* Standalone summary page reconstructed from stock show_page(1) / 0xA56C.
- * The artwork is local, while its per-contact verdicts use stock states. */
+ * Stock contact labels and list positions come from 0x150E4 and 0xE3C0/
+ * 0xE428. The frame art is local because the bitmap assets are absent. */
 #include "summary_page.h"
 #include "lcd_draw.h"
 #include "lcd_text.h"
@@ -17,38 +18,39 @@ static int print(const Gen2SummaryPainter *painter, uint16_t x, uint16_t y,
                          painter->context);
 }
 
-static void count_text(char text[10], const char *prefix, uint8_t count)
+static void count_text(char text[6], uint8_t count, uint8_t total)
 {
-    unsigned index = 0u;
-    while (prefix[index] != '\0') {
-        text[index] = prefix[index];
-        ++index;
-    }
-    text[index++] = ' ';
-    text[index++] = (char)('0' + count / 10u);
-    text[index++] = (char)('0' + count % 10u);
-    text[index] = '\0';
+    text[0] = (char)('0' + count / 10u);
+    text[1] = (char)('0' + count % 10u);
+    text[2] = '/';
+    text[3] = (char)('0' + total / 10u);
+    text[4] = (char)('0' + total % 10u);
+    text[5] = '\0';
 }
 
-static void contact_label(char text[4], uint8_t mode, uint8_t slot)
+static const char *contact_label(uint8_t mode, uint8_t slot)
 {
     static const char *const lightning_labels[7] = {
         "LOP", "LOn", "IDO", "PWR", "L1P", "L1n", "ID1"
     };
-    if (mode == GEN2_SUMMARY_LIGHTNING) {
-        const char *source = lightning_labels[slot];
-        text[0] = source[0];
-        text[1] = source[1];
-        text[2] = source[2];
-        text[3] = '\0';
-        return;
-    }
-    const uint8_t contact = slot < 10u ? (uint8_t)(11u - slot) :
-                            (uint8_t)(21u - slot);
-    text[0] = slot < 10u ? 'A' : 'B';
-    text[1] = (char)('0' + contact / 10u);
-    text[2] = (char)('0' + contact % 10u);
-    text[3] = '\0';
+    static const char *const typec_labels[20] = {
+        "R1+", "R1-", " V ", "SBU", "D-", "D+", "CC2", " V ", "T2+", "T2-",
+        "R2+", "R2-", " V ", "SBU", "D-", "D+", "CC1", " V ", "T1+", "T1-"
+    };
+    return mode == GEN2_SUMMARY_LIGHTNING ? lightning_labels[slot] :
+           typec_labels[slot];
+}
+
+static int frame(const Gen2SummaryPainter *painter, uint16_t x,
+                 uint16_t y, uint16_t width, uint16_t height,
+                 uint16_t color)
+{
+    return painter->fill(x, y, width, 2u, color, painter->context) &&
+           painter->fill(x, (uint16_t)(y + height - 2u), width, 2u,
+                         color, painter->context) &&
+           painter->fill(x, y, 2u, height, color, painter->context) &&
+           painter->fill((uint16_t)(x + width - 2u), y, 2u, height,
+                         color, painter->context);
 }
 
 int gen2_summary_page_plan(const Gen2SummaryPainter *painter,
@@ -62,13 +64,18 @@ int gen2_summary_page_plan(const Gen2SummaryPainter *painter,
         (mode == GEN2_SUMMARY_LIGHTNING && lightning == 0))
         return 0;
     if (!painter->fill(0u, 0u, 240u, 284u, WHITE, painter->context) ||
-        !print(painter, 29u, 8u, "FixMY Repairs", 24u, CYAN) ||
-        !print(painter, 46u, 42u, "RESULT SUMMARY", 16u, BLACK))
+        !print(painter, 13u, 5u, "FixMY Repairs", 16u, CYAN) ||
+        !frame(painter, 8u, 28u, 146u, 138u, GREEN) ||
+        !frame(painter, 8u, 170u, 227u, 94u, RED) ||
+        !frame(painter, 160u, 28u, 75u, 82u, CYAN) ||
+        !print(painter, 13u, 34u, "Normal Pin", 16u, GREEN) ||
+        !print(painter, 13u, 176u, "Abnormal Pin", 16u, RED) ||
+        !print(painter, 166u, 34u, "Result", 16u, CYAN))
         return 0;
     if (mode == GEN2_SUMMARY_READY)
-        return print(painter, 84u, 104u, "READY", 24u, GREEN) &&
-               print(painter, 44u, 157u, "Connect a port", 16u, BLACK) &&
-               print(painter, 39u, 184u, "Press test to scan", 16u, BLACK);
+        return print(painter, 169u, 72u, "READY", 12u, GREEN) &&
+               print(painter, 17u, 269u, "Connect a port to test", 12u,
+                     BLACK);
 
     const uint8_t limit = mode == GEN2_SUMMARY_TYPEC ? 20u : 7u;
     const uint8_t *states = mode == GEN2_SUMMARY_TYPEC ?
@@ -77,32 +84,31 @@ int gen2_summary_page_plan(const Gen2SummaryPainter *painter,
     for (uint8_t slot = 0u; slot < limit; ++slot)
         if (states[slot] != 0u && states[slot] != 2u)
             ++faults;
-    char normal_text[10], fault_text[10];
-    count_text(normal_text, "NORMAL", (uint8_t)(limit - faults));
-    count_text(fault_text, "FAULT", faults);
-    if (!print(painter, 70u, 62u,
-               mode == GEN2_SUMMARY_TYPEC ? "TYPE-C" : "LIGHTNING",
-               16u, CYAN) ||
-        !print(painter, 28u, 84u, normal_text, 16u, GREEN) ||
-        !print(painter, 28u, 106u, fault_text, 16u, RED) ||
-        !print(painter, 28u, 129u,
-               faults == 0u ? "GOOD" : "CHECK PINS", 16u,
-               faults == 0u ? GREEN : RED) ||
-        !print(painter, 20u, 148u, "FAULT CONTACTS", 12u, BLACK))
+    char normal_text[6], fault_text[6];
+    count_text(normal_text, (uint8_t)(limit - faults), limit);
+    count_text(fault_text, faults, limit);
+    if (!print(painter, 13u, 53u, normal_text, 12u, GREEN) ||
+        !print(painter, 13u, 192u, fault_text, 12u, RED) ||
+        !print(painter, 168u, 72u, faults == 0u ? "GOOD" : "FAIL",
+               16u, faults == 0u ? GREEN : RED) ||
+        !print(painter, 13u, 269u,
+               mode == GEN2_SUMMARY_TYPEC ? "TYPE-C RESULT" :
+               "LIGHTNING RESULT", 12u, CYAN))
         return 0;
-    if (faults == 0u)
-        return print(painter, 20u, 164u, "NONE", 12u, GREEN);
-    uint8_t shown = 0u;
+    uint8_t normal_index = 0u;
+    uint8_t fault_index = 0u;
     for (uint8_t slot = 0u; slot < limit; ++slot) {
-        if (states[slot] == 0u || states[slot] == 2u)
-            continue;
-        char label[4];
-        contact_label(label, mode, slot);
-        const uint16_t x = shown < 10u ? 20u : 127u;
-        const uint16_t y = (uint16_t)(164u + (shown % 10u) * 12u);
-        if (!print(painter, x, y, label, 12u, RED))
+        const uint8_t normal = states[slot] == 0u || states[slot] == 2u;
+        const uint8_t position = normal ? normal_index++ : fault_index++;
+        const uint16_t x = normal ?
+            (uint16_t)(13u + (position % 5u) * 28u) :
+            (uint16_t)(20u + (position % 7u) * 28u);
+        const uint16_t y = normal ?
+            (uint16_t)(84u + (position / 5u) * 18u) :
+            (uint16_t)(205u + (position / 7u) * 18u);
+        if (!painter->text(x, y, contact_label(mode, slot), 16u, WHITE,
+                           normal ? GREEN : RED, painter->context))
             return 0;
-        ++shown;
     }
     return 1;
 }

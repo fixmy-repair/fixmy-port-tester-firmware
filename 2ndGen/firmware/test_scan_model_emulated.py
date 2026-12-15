@@ -239,6 +239,40 @@ class ScanModelTests(unittest.TestCase):
             self.assertEqual(emulator.uc.reg_read(UC_ARM_REG_R0), stock,
                              (samples, average))
 
+    def test_classifier_matches_stock_threshold_neighbors(self) -> None:
+        emulator = self.emulator
+        samples_address = 0x20010000
+
+        def neighbors(value: float) -> tuple[float, float, float]:
+            bits = struct.unpack("<I", struct.pack("<f", value))[0]
+            return tuple(struct.unpack("<f", struct.pack("<I", item))[0]
+                         for item in (bits - 1, bits, bits + 1))
+
+        cases = []
+        for threshold in (0.08, 3.0):
+            for average in neighbors(threshold):
+                cases.append(((average,) * 5, average))
+        for last in neighbors(1.0):
+            samples = (0.5,) * 4 + (last,)
+            average = sum(samples) / 5
+            cases.append((samples, average))
+        cases.extend([
+            ((0.5, 0.5, 0.5, 0.5, 0.99), 0.598),
+            ((0.5, 0.5, 0.5, 0.5, 1.01), 0.602),
+        ])
+        for samples, average in cases:
+            emulator.uc.mem_write(samples_address,
+                                  struct.pack("<5f", *samples))
+            average_bits = struct.unpack("<I", struct.pack("<f", average))[0]
+            emulator.uc.reg_write(UC_ARM_REG_S0, average_bits)
+            emulator.call(0xE54C, r0=samples_address)
+            stock = emulator.uc.reg_read(UC_ARM_REG_R0)
+            emulator.uc.reg_write(UC_ARM_REG_S0, average_bits)
+            emulator.call(self.symbols["scan_classify_samples"],
+                          r0=samples_address)
+            self.assertEqual(emulator.uc.reg_read(UC_ARM_REG_R0), stock,
+                             (samples, average))
+
     def test_all_finalized_type_c_slots_match_stock(self) -> None:
         emulator = self.emulator
         samples_address = 0x20010000

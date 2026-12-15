@@ -65,7 +65,13 @@ resident bootloader is outside that payload and has not been read.
   `0x1FFF84B4` to toggle between the summary and the last result on a long
   press. Stock task startup shows welcome page 0, delays, then shows summary
   page 1. The standalone app now implements a local summary and wires that
-  state check into its Type-C and Lightning flow.
+  state check into its Type-C and Lightning flow. The stock summary contact
+  strings are stored at `0x150E4`: seven Lightning names followed by two
+  ten-contact Type-C banks. Stock helpers `0xE428` and `0xE3C0` place normal
+  labels in a five-column grid and abnormal labels in a seven-column grid.
+  The reconstructed grid, including stock contact text, matches the stock
+  renderer in Thumb emulation for mixed Type-C and Lightning results. Frame
+  art remains local.
   The stock LCD initializer at `0x9B0C` resets the panel, sends command/data
   bytes through SPI, and chooses one of four rotation values. The recovered
   `../firmware/lcd_init.c` matches all 138 callback events for each rotation

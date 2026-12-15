@@ -127,14 +127,18 @@ need reconstruction.
 
 `summary_page.c` adds a local result summary and initial ready page at the
 stock page-1 position. It counts result states 0 and 2 as normal and states 1
-and 3 as faults, then lists the affected Type-C or Lightning contacts. The
+and 3 as faults, then lists both groups using the stock Type-C and Lightning
+signal names. The Type-C and Lightning list coordinates and text sizes match
+the stock renderer at `0xA56C` in Thumb emulation; the banner, frames, and
+count artwork are local. The
 linked app now boots to that ready page. A Type-C result long press cycles
 through the dedicated HDMI pin and raw views to the summary; another long
 press returns to the stored Type-C result. The stock task-5 page-state check
 uses whether the summary is visible, which fixes the earlier unreachable
 summary transition. The linked-image emulator checks the full navigation
 sequence. The summary artwork and physical screen behavior are not yet
-validated on a tester.
+validated on a tester. The classifier also matches the stock routine on both
+sides of its 0.08 V, 0.20 V spread, and 3.0 V thresholds in emulation.
 
 `type_c_page.c` reconstructs the stock Type C Result layout at `0xAB6C`:
 twenty independent scan slots, reversed ordering on the right, four fixed
