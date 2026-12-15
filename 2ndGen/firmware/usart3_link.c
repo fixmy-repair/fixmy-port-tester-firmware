@@ -54,8 +54,12 @@ int ota_usart3_service(OtaUsart3Link *link)
     uint8_t byte = (uint8_t)(rd(bus, USART_DATA) >> 16);
     uint8_t response[6];
     int length = ota_runtime_feed(link->runtime, byte, response);
-    if (length == 0)
+    if (length == 0) {
+        /* Stock RX callback 0xD9D0 calls its USART control helper with
+         * selector 8 after the parser, setting TE and TXEIE in CR1. */
+        wr(bus, USART_CR1, rd(bus, USART_CR1) | 0x88u);
         return 0;
+    }
     for (int i = 0; i < length; ++i) {
         if (!send_byte(bus, response[i]))
             return -1;
@@ -64,6 +68,7 @@ int ota_usart3_service(OtaUsart3Link *link)
         link->runtime->reset_after_ack = 0u;
         bus->reset(bus->context);
     }
+    wr(bus, USART_CR1, rd(bus, USART_CR1) | 0x88u);
     return 1;
 }
 

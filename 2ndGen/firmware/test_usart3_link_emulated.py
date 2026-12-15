@@ -102,7 +102,25 @@ class Usart3LinkTests(unittest.TestCase):
         request = packet(0xe1)
         self.assertEqual(self.run_incoming(request), [0] * 5 + [1])
         self.assertEqual(self.sent, request)
+        self.assertEqual(self.cr1 & 0x88, 0x88)
         self.assertEqual(self.reset_calls, 0)
+
+    def test_stock_rx_callback_byte_and_control_effect(self) -> None:
+        stock = ProbeEmulator()
+        stock.uc.mem_map(0x40000000, 0x60000)
+        stock.uc.mem_write(USART3 + 4, struct.pack("<I", 0x5a0000))
+        received = []
+
+        def skip_parser(uc, address, size, user_data):
+            if address == 0x10678:
+                received.append(uc.reg_read(UC_ARM_REG_R0))
+                uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+
+        stock.uc.hook_add(UC_HOOK_CODE, skip_parser)
+        stock.call(0xd9d0)
+        self.assertEqual(received, [0x5a])
+        self.assertEqual(struct.unpack("<I",
+            stock.uc.mem_read(USART3 + 0x0c, 4))[0] & 0x88, 0x88)
 
     def test_corrupt_packet_never_sends_ack(self) -> None:
         request = bytearray(packet(0xf0, 0x5a))

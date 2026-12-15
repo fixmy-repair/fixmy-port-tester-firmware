@@ -48,8 +48,8 @@ now performs those writes before C startup, and the reset emulator check
 passes. This is a plausible cause of the black screen, **not a proven cause**:
 the serial link cannot observe where the MCU stopped. The revised candidate
 has not been sent to the device. After the USART correction below, the
-current rebuilt local updater file has 33,812 application bytes and SHA-256
-`929e50c46ceccdb4e854ca6704a2cda4328cb7ef81efe3b59c57d5b14055018f`.
+current rebuilt local updater file has 33,876 application bytes and SHA-256
+`1823acd4b3af5884ea0bd2dab910635eb9d631e9bebbd06894c9b421b4c6d619`.
 
 ## Offline USART interrupt finding
 
@@ -77,3 +77,9 @@ stock-versus-replacement Thumb test. The linked-image serial-ping check passes
 with the corrected source. This mismatch can explain an absent application
 UART response if the app started, but the physical MCU state and the cause of
 the black screen remain unknown. The corrected image has not been flashed.
+
+Executing stock receive callback `0xD9D0` also confirms that it extracts
+bits 16–23 from the data register and sets `CR1` bits `0x88` after the parser.
+The standalone receive path now reproduces that control-register side effect;
+its focused and linked-image emulator checks pass. No board-level serial
+waveform or recovery entry has been verified.

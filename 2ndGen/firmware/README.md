@@ -194,6 +194,9 @@ offset and baud value in the flashed build. The startup and receive path now
 use `CR1` at `+0x0C`, and the 84 MHz baud value matches stock `0x09F3`.
 The corrected 48, 50, and 84 MHz register states match stock in Thumb
 emulation; this is not a physical serial-link validation.
+The stock receive callback extracts the incoming byte from data-register
+bits 16–23 and sets `CR1` bits `0x88` after dispatch. The standalone UART
+handler now matches those observed actions in a focused Thumb check.
 `battery.c` now reproduces the stock ADC5 filter, PB10 charging animation,
 and battery icon levels. Its numeric result matches the stock callback in
 Thumb emulation, and the linked app uses it on Type-C and Lightning pages.

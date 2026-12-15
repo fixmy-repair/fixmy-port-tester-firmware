@@ -8,7 +8,7 @@ is application code; the resident bootloader's UART entry remains unread.
 | --- | --- |
 | `0x10158` | Task 0 enables USART3 peripheral clock bit `0x04000000`, sets PB12 function `0x20` and PB13 function `0x21`, and requests 1,000,000 baud. |
 | `0x10234` literal | Interrupt callback pointer `0xD9D1`. |
-| `0xD9D0` callback | Reads USART3's received byte and passes it to parser `0x10678`. |
+| `0xD9D0` callback | Extracts bits 16–23 from USART3's data register, passes the byte to parser `0x10678`, then sets `CR1` bits `0x88` (transmit enable and transmit-empty interrupt). The reconstructed receive path now matches this side effect. |
 | `0x10158` interrupt setup | Assigns source `0x121` (289, `USART3_RI`) to interrupt slot 1, then enables receive, transmit, and receive interrupt. |
 | `0x101CE` priority path | For nonnegative IRQ slot 1, loads the `0xE000E400` NVIC priority base. The neighboring `0x101BE` system-handler path uses `0xE000ED18` only for negative exception numbers. |
 | `0xD578` / `0xD1FC` USART setup | Initializes `BRR` at base `+0x08`, `CR1` at `+0x0C`, and clears `CR2` at `+0x10`. After task-0 setup with 84 MHz PCLK1, stock reads `BRR=0x09F3`, `CR1=0xA000802C`, and `CR2=0`. The first standalone build wrote the control word to `+0x10` and used `BRR=0x0974`; both have been corrected in source but not flashed. |
