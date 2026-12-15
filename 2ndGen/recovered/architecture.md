@@ -246,6 +246,14 @@ resident bootloader is outside that payload and has not been read.
   the largest is 34 bytes. The [inventory script](inventory_updater.py)
   reproduces these checks. This provides no bootloader recovery image and
   does not exclude an unnamed or encoded resource elsewhere in the EXE.
+- The [updater entry inspection](inspect_updater_entry.py) walks every nested
+  code object in the packaged `main`, `Uart_Handlers`, `Ota_Handlers`, and
+  `ConfigJson` modules. The UART handler opens a `QSerialPort`, configures
+  8N1 baud, clears it, and reads/writes bytes; OTA start sends `F0` after
+  loading the external BIN. None of those 47 code objects references a
+  DTR, RTS, or serial-break control method. This is evidence that the supplied
+  updater's inspected Python path has no separate line-toggle boot entry;
+  it does not prove the CH340 wiring or unread bootloader behavior.
 - A separate flasher implementation checks each response code, including the
   stock `0x82` accepted-descriptor response to `F2`, and sends `F5` only after
   a successful `F4` acknowledgement. It transferred the first standalone

@@ -17,6 +17,13 @@ reports that HC32F460 ISP entry requires a reset-pin level transition after
 mode selection; a power cycle by itself did not enter ISP in their test.
 The tester's power button has not been traced to `NRST` or `MD`, so holding it
 while reconnecting USB is not evidence that factory ISP was requested.
+The supplied Windows updater's inspected Python entry, UART, OTA, and config
+modules use normal serial open/read/write calls and contain no DTR, RTS, or
+break-control method reference; see
+[`../recovered/inspect_updater_entry.py`](../recovered/inspect_updater_entry.py).
+That observation provides no alternate software-only entry sequence for the
+currently black-screen unit. It does not rule out an undocumented hardware
+recovery route.
 
 This is a possible recovery route **only after** the MCU marking and access to
 `MD`, `NRST`, ground, power, and an ISP-supported UART are verified on this
