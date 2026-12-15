@@ -59,13 +59,16 @@ full dumps have been saved under ignored `2ndGen/build`, run:
 
 ```powershell
 python 2ndGen/recovered/reproduce_failed_image.py
-python 2ndGen/recovered/analyze_flash_dump.py 2ndGen/build/dump-a.bin 2ndGen/build/dump-b.bin
+python 2ndGen/firmware/build_standalone.py
+python 2ndGen/recovered/analyze_flash_dump.py 2ndGen/build/dump-a.bin 2ndGen/build/dump-b.bin --candidate-image 2ndGen/build/USBFIX-FixMY-gen2-v0.4.7-unverified.bin
 ```
 
 The analyzer refuses truncated or differing dumps. It reports boot-region
-hash, application vectors, boot-record fields and CRC, and exact/prefix
-matches of both stock and failed images in the application and staging
-regions. It does not write the tester or prepare an erase command. The
+hash, boot and application vector plausibility, boot-record fields and CRC,
+and exact/prefix matches of stock, failed, and optionally corrected images
+in the application and staging regions. The corrected BIN in the command
+above is a local comparison reference only; it is not transmitted. The
+analyzer does not write the tester or prepare an erase command. The
 synthetic-dump checks are in `../recovered/test_analyze_flash_dump.py`.
 
 The local HC32F460 EFM header defines flash sectors as `0x2000` (8 KiB).

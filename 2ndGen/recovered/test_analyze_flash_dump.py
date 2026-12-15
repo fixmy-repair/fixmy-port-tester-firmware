@@ -36,6 +36,18 @@ class DumpAnalyzerTests(unittest.TestCase):
         self.assertIn("stock application: match=False", report)
         self.assertIn("stock staging: match=False", report)
         self.assertIn("match=True", report)
+        self.assertIn("boot vectors: SP=0x03020100", report)
+        self.assertIn("RESET=0x07060504 plausible=False", report)
+        self.assertIn("application vectors: SP=0x2001C3F0 "
+                      "RESET=0x00005295 plausible=True", report)
+
+    def test_reports_erased_vectors_without_accepting_them(self) -> None:
+        flash = b"\xff" * FLASH_SIZE
+        report = "\n".join(inspect(flash, flash, {}))
+        self.assertIn("boot vectors: SP=0xFFFFFFFF "
+                      "RESET=0xFFFFFFFF plausible=False", report)
+        self.assertIn("application vectors: SP=0xFFFFFFFF "
+                      "RESET=0xFFFFFFFF plausible=False", report)
 
     def test_rejects_different_dumps(self) -> None:
         first = bytearray(b"\xff" * FLASH_SIZE)

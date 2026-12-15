@@ -1,4 +1,4 @@
-"""Compare two read-only Gen 2 SWD dumps with the stock and failed images.
+"""Compare two read-only Gen 2 SWD dumps with reference updater images.
 
 This tool never writes device flash. Keep private dumps under 2ndGen/build so
 they are excluded from Git. Both dumps must be complete and byte-identical.
@@ -35,6 +35,21 @@ def matching_prefix(left: bytes, right: bytes) -> int:
     return min(len(left), len(right))
 
 
+def plausible_stack(value: int) -> bool:
+    """Check only the broad SRAM address/alignment range, not board wiring."""
+    return 0x1fff0000 <= value < 0x20080000 and value % 8 == 0
+
+
+def vector_report(image: bytes, offset: int, lower: int,
+                  upper: int, label: str) -> str:
+    stack, reset = struct.unpack_from("<II", image, offset)
+    reset_address = reset & ~1
+    plausible = plausible_stack(stack) and bool(reset & 1) and (
+        lower <= reset_address < upper)
+    return (f"{label} vectors: SP=0x{stack:08X} RESET=0x{reset:08X} "
+            f"plausible={plausible}")
+
+
 def inspect(dump_a: bytes, dump_b: bytes, images: dict[str, bytes]) -> list[str]:
     if len(dump_a) != FLASH_SIZE or len(dump_b) != FLASH_SIZE:
         raise ValueError("each dump must contain exactly 512 KiB of main flash")
@@ -48,8 +63,9 @@ def inspect(dump_a: bytes, dump_b: bytes, images: dict[str, bytes]) -> list[str]
         report.append("boot region is all 0xFF; no recovery write is prepared")
     if all(byte == 0 for byte in dump_a[:APP_BASE]):
         report.append("boot region is all zero; check read protection or dump tool")
-    stack, reset = struct.unpack_from("<II", dump_a, APP_BASE)
-    report.append(f"application vectors: SP=0x{stack:08X} RESET=0x{reset:08X}")
+    report.append(vector_report(dump_a, 0, 0, APP_BASE, "boot"))
+    report.append(vector_report(dump_a, APP_BASE, APP_BASE, STAGE_BASE,
+                                "application"))
 
     record = dump_a[BOOT_RECORD:BOOT_RECORD + 8]
     report.append(f"boot record at 0x{BOOT_RECORD:05X}: {record.hex(' ')}")
@@ -82,9 +98,13 @@ def main() -> None:
                         default=ROOT / "build" / "first-flash-failed-updater.bin")
     parser.add_argument("--stock-image", type=Path,
                         default=ROOT / "升级固件" / "USBFIX_V0.4.6.bin")
+    parser.add_argument("--candidate-image", type=Path,
+                        help="optional corrected offline updater BIN")
     args = parser.parse_args()
     images = {"failed-candidate": args.failed_image.read_bytes(),
               "stock": args.stock_image.read_bytes()}
+    if args.candidate_image is not None:
+        images["corrected-candidate"] = args.candidate_image.read_bytes()
     for line in inspect(args.dump_a.read_bytes(), args.dump_b.read_bytes(), images):
         print(line)
     print("READ ONLY: no flash operation performed")
