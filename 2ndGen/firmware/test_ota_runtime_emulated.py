@@ -16,7 +16,9 @@ from emulate_probe import (
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "protocol"))
 from ota_plan import packet_plan  # noqa: E402
-from ota_protocol import image_crc32, packet, parse_packets  # noqa: E402
+from ota_protocol import (  # noqa: E402
+    image_crc32, packet, parse_packets, staged_image_crc16,
+)
 
 RUNTIME = 0x20010000
 OPS = 0x20013000
@@ -130,6 +132,27 @@ class OtaRuntimeTests(unittest.TestCase):
                          [0x28000 + i * 0x2000
                           for i in range(staged_sectors)] + [0x7f000])
         self.assertEqual(self.frame(packet(0xe1)), b"")
+
+    def test_full_stock_image_stages_without_touching_boot(self) -> None:
+        image = (HERE.parent / "升级固件" / "USBFIX_V0.4.6.bin").read_bytes()
+        payload = image[:-16]
+        self.assertGreater(len(payload), 0x10000)
+        self.emulator.uc.mem_write(0, b"\xa7" * 0x5000)
+        for request in packet_plan(image):
+            response = self.frame(request)
+            self.assertEqual(parse_packets(response),
+                             [(request[1], 0x82 if request[1] == 0xf2
+                               else 0x80, b"")],
+                             f"command=0x{request[1]:02x} frame={request[2]}")
+        self.assertEqual(bytes(self.emulator.uc.mem_read(0, 0x5000)),
+                         b"\xa7" * 0x5000)
+        self.assertEqual(bytes(self.emulator.uc.mem_read(0x28000,
+                                                        len(payload))), payload)
+        expected_record = (b"\x5a" +
+                           struct.pack("<HI", staged_image_crc16(payload),
+                                       len(payload)) + b"\x00")
+        self.assertEqual(bytes(self.emulator.uc.mem_read(0x7f000, 8)),
+                         expected_record)
 
     def test_corrupt_crc_does_not_erase(self) -> None:
         request = bytearray(packet(0xf0, 0x5a))

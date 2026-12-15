@@ -122,7 +122,8 @@ preservation. Its target code passes offline EFM-bus emulation, but it is not
 yet integrated into a complete replacement or exercised on hardware.
 The updater runtime in `firmware/ota_runtime.c` now combines packet receipt,
 staging, verification, boot-record commit, and ACK generation. A complete
-small-image transfer passes offline Thumb emulation. `firmware/usart3_link.c`
+small-image transfer and the full stock image pass offline Thumb emulation.
+`firmware/usart3_link.c`
 handles receive and ACK/reset ordering, and `firmware/usart3_startup.c` sets
 up the stock USART3 pins and registers. The [clock trace](recovered/clock-map.md)
 derives an expected 168 MHz core clock and 84 MHz PCLK1 from the stock image.

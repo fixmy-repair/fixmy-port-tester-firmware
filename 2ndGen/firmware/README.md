@@ -411,9 +411,10 @@ application should keep the roughly 8.5 KiB runtime object in static RAM,
 point `staged` at flash `0x28000`, and supply a UART byte feed and reset
 handler. `test_ota_runtime_emulated.py` runs a full image transfer, bad-CRC,
 E1 ping, and failed-program path in Thumb emulation. It also sends every
-packet of the current standalone BIN through the updater, checks each ACK,
-verifies all staged bytes, and confirms that the mapped boot region remains
-untouched. A separate byte-feed test sends 200-byte vendor data packets
+packet of the current standalone BIN and the complete 66,404-byte stock
+application through the updater, checks each ACK, verifies all staged bytes
+and the stock-image boot record, and confirms that the mapped boot region
+remains untouched. A separate byte-feed test sends 200-byte vendor data packets
 through the same parser the USART interrupt calls. UART registers, power
 control, bootloader acceptance, and recovery are still unverified.
 

@@ -23,8 +23,10 @@ typedef struct {
     void *context;
 } Gen2ClockBus;
 
-/* Stock HC32F46x clock setup reconstructed from FUN_0000c700. Returns zero
- * if oscillator or PLL does not report ready before poll_limit reads.
+/* Stock HC32F46x clock setup reconstructed from FUN_0000c700. XTAL status is
+ * polled for up to 0x1000 reads, as stock does, without blocking the PLL
+ * setup on a timeout. Returns zero if PLL status bit 5 does not report ready
+ * before poll_limit reads.
  * On success, core clock is 168 MHz and PCLK1 is 84 MHz by stock formula.
  * This has only been compared with an offline register model. */
 int gen2_clock_prepare(const Gen2ClockBus *bus, uint32_t poll_limit);

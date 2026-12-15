@@ -1,6 +1,6 @@
 /* Stock clock routine 0xC700, reduced to the required MMIO sequence.
- * In contrast to stock's eventual continuation after a ready timeout, this
- * version does not select an unlocked PLL. */
+ * The XTAL timeout follows stock's continuation behavior; the PLL timeout
+ * keeps the previous clock source selected. */
 #include "clock_tree.h"
 
 #define PWC_FCG0 0x40048000u

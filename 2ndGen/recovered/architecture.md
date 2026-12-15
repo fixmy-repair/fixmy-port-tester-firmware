@@ -218,8 +218,8 @@ resident bootloader is outside that payload and has not been read.
   tests, and eight no-flash ACK/error cases match the stock dispatcher.
   `../firmware/ota_runtime.c` now composes this session with packet parsing,
   flash staging, checksum, boot-record preparation, and six-byte ACKs. A
-  complete small-image transfer and failed-write rejection run in Thumb
-  emulation. The USART3 register transport is implemented separately and
+  complete small-image transfer, full 66,404-byte stock-image transfer, and
+  failed-write rejection run in Thumb emulation. The USART3 register transport is implemented separately and
   target-linked with the runtime. UART peripheral register setup is also
   target-linked, but clock-tree setup, an IRQ1 vector, physical reset timing,
   and bootloader validation remain unimplemented.
