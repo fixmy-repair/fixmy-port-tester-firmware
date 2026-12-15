@@ -57,11 +57,18 @@ int gen2_clock_prepare(const Gen2ClockBus *bus, uint32_t poll_limit)
     cmu_unlock(bus);
     bus->write32(CMU_SCFGR, 0x00112210u, context);
     cmu_lock(bus);
+    /* Stock writes all four saved gate words before closing PWC write
+     * access, even when those writes leave their final values unchanged. */
+    for (unsigned index = 0u; index < 4u; ++index)
+        bus->write32(PWC_FCG0 + 4u * index, saved_fcg[index], context);
     bus->write32(PWC_WP, 0xa5a50000u, context);
 
     cmu_unlock(bus);
     const uint8_t cfg = bus->read8(CMU_CFG410, context);
-    bus->write8(CMU_CFG410, (uint8_t)((cfg & 0x0fu) | 0xa0u), context);
+    const uint8_t cfg_enable = (uint8_t)((cfg & 0x0fu) | 0x80u);
+    bus->write8(CMU_CFG410, cfg_enable, context);
+    bus->write8(CMU_CFG410, cfg_enable, context);
+    bus->write8(CMU_CFG410, (uint8_t)(cfg_enable | 0x20u), context);
     cmu_lock(bus);
 
     cmu_unlock(bus);
@@ -73,12 +80,30 @@ int gen2_clock_prepare(const Gen2ClockBus *bus, uint32_t poll_limit)
         return 0;
 
     cmu_unlock(bus);
-    const uint32_t factor_mask = 0xf0000000u | 0x0f000000u |
-                                 0x00f00000u | 0x0001ff00u |
-                                 0x0000009fu;
-    bus->write32(CMU_PLLCFGR,
-                 (bus->read32(CMU_PLLCFGR, context) & ~factor_mask) |
-                 0x11102900u, context);
+    bus->write32(CMU_PLLCFGR, bus->read32(CMU_PLLCFGR, context), context);
+    cmu_lock(bus);
+
+    /* Preserve the five stock writes in factor order. On this MCU the
+     * sequence may matter even though a combined write has the same final
+     * register value in an ordinary memory model. */
+    static const struct {
+        uint32_t mask;
+        uint32_t value;
+    } pll_factors[] = {
+        {0xf0000000u, 0x10000000u},
+        {0x0f000000u, 0x01000000u},
+        {0x00f00000u, 0x00100000u},
+        {0x0001ff00u, 0x00002900u},
+        {0x0000009fu, 0x00000000u},
+    };
+    cmu_unlock(bus);
+    for (unsigned index = 0u;
+         index < sizeof(pll_factors) / sizeof(pll_factors[0]); ++index) {
+        const uint32_t previous = bus->read32(CMU_PLLCFGR, context);
+        bus->write32(CMU_PLLCFGR,
+                     (previous & ~pll_factors[index].mask) |
+                     pll_factors[index].value, context);
+    }
     cmu_lock(bus);
 
     bus->write32(EFM_FAPRT, 0x123u, context);

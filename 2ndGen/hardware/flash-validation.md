@@ -47,8 +47,8 @@ wait-cycle setup. The flashed standalone candidate omitted it. The source
 now performs those writes before C startup, and the reset emulator check
 passes. This is a plausible cause of the black screen, **not a proven cause**:
 the serial link cannot observe where the MCU stopped. The revised candidate
-has not been sent to the device. After the USART correction below, the
-current rebuilt local updater file has 33,876 application bytes and SHA-256
+has not been sent to the device. After the USART correction below, that
+intermediate local updater file had 33,876 application bytes and SHA-256
 `1823acd4b3af5884ea0bd2dab910635eb9d631e9bebbd06894c9b421b4c6d619`.
 
 ## Offline USART interrupt finding
@@ -97,3 +97,19 @@ This rules out an obvious integration break in the modeled LCD path; it does
 not establish physical SPI status, display power, bootloader copy, or why the
 flashed first candidate left the screen black. The revised image remains
 unflashed pending a verified recovery path.
+
+## Ordered clock initialization finding
+
+The original clock driver reproduced stock's final registers but skipped
+intermediate writes. A stock-versus-replacement MMIO trace exposed 46 writes
+from the stock `0xC700` routine versus 33 in the replacement, including
+temporary peripheral-gate writes and stepwise PLL-factor programming. The
+driver now reproduces all 46 stock writes in order under both reset-like and
+nonzero register seeds. The linked boot and full LCD startup emulator checks
+also pass after the change. This is a concrete startup mismatch in the first
+flashed candidate; its role in the black-screen failure remains unproven.
+
+The current **offline, unflashed** replacement has 34,040 application bytes
+and 34,056 updater bytes, SHA-256
+`9e26bfb950b73f3538b461dbfda1d1b7c915955ab662ca6d2e6cb4d2b881b6e7`.
+Do not mistake it for the 33,784-byte image sent in the failed transfer.

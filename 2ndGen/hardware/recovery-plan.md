@@ -5,6 +5,10 @@ but the tester now has a black screen and does not answer the application-side
 `E1` serial ping. COM19 is the CH340 USB-to-UART bridge and can remain visible
 even when the MCU application is not running. No further `F0`–`F5` commands
 should be sent unless a working updater endpoint is identified.
+The vendor's supplied `../操作方法.png` explicitly says to perform the update
+with the tester powered on, then power it on again after completion. It does
+not describe a button combination or a separate recovery mode for a unit
+whose application no longer starts.
 
 ## Conditional factory-ISP route
 

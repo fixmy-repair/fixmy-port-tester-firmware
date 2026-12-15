@@ -27,8 +27,14 @@ the clock after the bootloader transfers control to the app.
 ready flags supplied by the emulator. Its final register values include
 `SCFGR = 0x00112210`, `PLLCFGR = 0x11102900`, source selector `5`, and flash
 wait configuration `0x40`. The standalone `../firmware/clock_tree.c`
-reconstructs those writes. Its emulation test compares the stock end state
-from both reset-like and nonzero initial registers. Unlike the stock routine,
+now reproduces the **ordered 46 MMIO writes**, not merely the final values.
+The original standalone candidate omitted 13 intermediate writes: four
+same-value peripheral-gate writes after divider setup, two intermediate
+`CMU_CFG410` writes, an unchanged `PLLCFGR` write with its own unlock/lock,
+and five separate PLL-factor writes in place of one combined write. The
+trace test executes stock and replacement Thumb code against reset-like and
+nonzero register seeds and checks every address, width, value, and order.
+Unlike the stock routine,
 it returns failure without selecting the PLL if either oscillator or PLL does
 not report ready within the caller's limit. No physical clock frequency has
 been measured yet.

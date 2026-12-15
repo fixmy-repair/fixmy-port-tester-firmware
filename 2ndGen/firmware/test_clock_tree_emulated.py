@@ -11,6 +11,7 @@ from emulate_probe import (
     ProbeEmulator, UC_ARM_REG_LR, UC_ARM_REG_PC,
     UC_ARM_REG_R0, UC_ARM_REG_R1, UC_HOOK_CODE,
 )
+from unicorn import UC_HOOK_MEM_WRITE
 
 HERE = Path(__file__).resolve().parent
 BUS = 0x20013000
@@ -51,6 +52,14 @@ class ClockTreeTests(unittest.TestCase):
             "<7I", *(address | 1 for address in CALLBACKS), 0))
         self.target.uc.hook_add(UC_HOOK_CODE, self._io)
         self.regs = {0x4005403c: 0xff}
+        self.target_writes = []
+        self.stock_writes = []
+
+        def capture_stock(uc, access, address, width, value, user_data):
+            if 0x40000000 <= address < 0x60000000:
+                self.stock_writes.append((address, width, value))
+
+        self.stock.uc.hook_add(UC_HOOK_MEM_WRITE, capture_stock)
 
     def _io(self, uc, address, size, user_data) -> None:
         if address not in CALLBACKS:
@@ -62,7 +71,9 @@ class ClockTreeTests(unittest.TestCase):
         if index % 2 == 0:
             uc.reg_write(UC_ARM_REG_R0, self.regs.get(target, 0) & mask)
         else:
-            self.regs[target] = uc.reg_read(UC_ARM_REG_R1) & mask
+            value = uc.reg_read(UC_ARM_REG_R1) & mask
+            self.regs[target] = value
+            self.target_writes.append((target, width // 8, value))
         uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
 
     def call(self, limit: int = 10) -> int:
@@ -73,6 +84,8 @@ class ClockTreeTests(unittest.TestCase):
     def test_stock_clock_register_end_state(self) -> None:
         self.stock.call(0xc700, max_instructions=100000)
         self.assertEqual(self.call(), 1)
+        self.assertEqual(len(self.stock_writes), 46)
+        self.assertEqual(self.target_writes, self.stock_writes)
         for address, width in REGISTERS:
             with self.subTest(address=hex(address)):
                 reference = int.from_bytes(self.stock.uc.mem_read(
@@ -102,6 +115,7 @@ class ClockTreeTests(unittest.TestCase):
             self.regs[address] = value
         self.stock.call(0xc700, max_instructions=100000)
         self.assertEqual(self.call(), 1)
+        self.assertEqual(self.target_writes, self.stock_writes)
         for address, width in REGISTERS:
             with self.subTest(address=hex(address)):
                 reference = int.from_bytes(self.stock.uc.mem_read(
