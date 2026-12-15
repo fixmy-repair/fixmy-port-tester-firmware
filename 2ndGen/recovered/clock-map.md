@@ -15,11 +15,12 @@ values and operations are:
 | `0xC7B4` | Recomputes core frequency as `(42 × (8 MHz / 1)) / 2 = 168 MHz` for the selected PLL source. |
 | `0xC700` | Passes bus divider bytes `0, 1, 0, 1, 2, 2, 1` to `FUN_000064e8`. Its `param[3]` becomes PCLK1 divider exponent 1 in `CMU->SCFGR`, giving `168 MHz / 2 = 84 MHz`. |
 | `0xD940` | USART clock calculation divides `SystemCoreClock` by the PCLK1 and USART prescaler settings. The stock USART init sets its prescaler to zero, so USART3 receives 84 MHz. |
-| `0xC514` | UART baud divider uses eight-times oversampling. At 1 Mbaud and 84 MHz clock, the expected integer divider is 9 and rounded fraction is 116 (`BRR = 0x0974`, fractional mode enabled). |
+| `0xC514` | UART baud divider uses eight-times oversampling. Executing the stock initializer after the clock routine gives `BRR = 0x09F3` at 84 MHz PCLK1. It truncates the fractional ratio to 115 and retains bit 7 from the initial `0xFFFF` register value. The stock control word is `0xA000802C` at USART offset `+0x0C`. |
 
 The reconstructed `../firmware/usart3_startup.c` takes PCLK1 as an input
-rather than programming the clock tree. Its emulator checks the expected
-`0x0974` divider at 84 MHz. This does not verify an actual UART waveform or
+rather than programming the clock tree. A stock-versus-replacement Thumb
+comparison now checks the complete USART register state at 48, 50, and
+84 MHz PCLK1, including `BRR = 0x09F3` at 84 MHz. This does not verify an actual UART waveform or
 the clock after the bootloader transfers control to the app.
 
 `inspect_clock.py` executes stock clock initialization at `0xC700` with

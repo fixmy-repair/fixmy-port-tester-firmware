@@ -22,13 +22,14 @@ static int divider(uint32_t pclk1_hz, uint32_t *brr, uint32_t *fraction_enable)
     uint32_t integer = whole - 1u;
     uint32_t remainder = pclk1_hz % (8u * BAUD);
     if (remainder == 0u) {
-        /* Stock initializes its disabled fractional field to all ones. */
-        *brr = (integer << 8) | 0x7fu;
+        /* Stock initializes BRR to 0xffff, retaining bit 7 and the
+         * disabled fractional field when it writes the integer byte. */
+        *brr = (integer << 8) | 0xffu;
         *fraction_enable = 0u;
         return 1;
     }
     uint64_t numerator = (uint64_t)256u * 8u * (integer + 1u) * BAUD;
-    uint32_t ratio = (uint32_t)((numerator + pclk1_hz / 2u) / pclk1_hz);
+    uint32_t ratio = (uint32_t)(numerator / pclk1_hz);
     if (ratio < 128u || ratio > 255u)
         return 0;
     uint32_t fraction = ratio - 128u;
@@ -37,7 +38,9 @@ static int divider(uint32_t pclk1_hz, uint32_t *brr, uint32_t *fraction_enable)
     uint64_t error = actual > target ? actual - target : target - actual;
     if (error > target / 50u) /* Reject more than 2% baud error. */
         return 0;
-    *brr = (integer << 8) | fraction;
+    /* Bit 7 is retained from stock's initial 0xffff BRR write; only
+     * bits 0-6 hold the computed fractional divisor. */
+    *brr = (integer << 8) | 0x80u | fraction;
     *fraction_enable = 1u;
     return 1;
 }
@@ -62,17 +65,17 @@ int gen2_usart3_prepare(const Gen2Usart3StartupBus *bus, uint32_t pclk1_hz)
                  context);
     bus->write16(GPIO_PWPR, (old_lock & 1u) ? 0xa501u : 0xa500u,
                  context);
-    bus->write32(USART3 + 0x10u, 0x80008000u | (fractional << 29), context);
+    bus->write32(USART3 + 0x0cu, 0x80008000u | (fractional << 29), context);
+    bus->write32(USART3 + 0x10u, 0u, context);
     bus->write32(USART3 + 0x14u, 0u, context);
     bus->write32(USART3 + 0x18u, 0u, context);
-    bus->write32(USART3 + 0x1cu, 0u, context);
     bus->write32(USART3 + 0x08u, brr, context);
     bus->write32(INTC_SEL1, 289u, context); /* USART3 receive source. */
     bus->write32(NVIC_IPR0,
                  (bus->read32(NVIC_IPR0, context) & ~(0xffu << 8)) |
                      (0x20u << 8), context); /* IRQ1 priority byte. */
-    bus->write32(USART3 + 0x10u,
-                 bus->read32(USART3 + 0x10u, context) | 0x0cu, context);
+    bus->write32(USART3 + 0x0cu,
+                 bus->read32(USART3 + 0x0cu, context) | 0x0cu, context);
     return 1;
 }
 
@@ -83,8 +86,8 @@ void gen2_usart3_enable_rx_irq(const Gen2Usart3StartupBus *bus)
     void *context = bus->context;
     bus->write32(NVIC_ICPR0, 1u << 1, context);
     bus->write32(NVIC_ISER0, 1u << 1, context);
-    bus->write32(USART3 + 0x10u,
-                 bus->read32(USART3 + 0x10u, context) | 0x20u, context);
+    bus->write32(USART3 + 0x0cu,
+                 bus->read32(USART3 + 0x0cu, context) | 0x20u, context);
 }
 
 static uint16_t direct_read16(uint32_t address, void *context)

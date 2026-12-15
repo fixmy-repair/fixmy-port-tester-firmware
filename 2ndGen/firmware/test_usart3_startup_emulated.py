@@ -77,8 +77,9 @@ class UsartStartupTests(unittest.TestCase):
         self.assertEqual(self.regs[0x40053c72] & 0x3f, 0x20)
         self.assertEqual(self.regs[0x40053c76] & 0x3f, 0x21)
         self.assertEqual(self.regs[0x40053bfc], 0xa500)
-        self.assertEqual(self.regs[USART3 + 8], 0x57f)
-        self.assertEqual(self.regs[USART3 + 0x10], 0x8000800c)
+        self.assertEqual(self.regs[USART3 + 8], 0x5ff)
+        self.assertEqual(self.regs[USART3 + 0x0c], 0x8000800c)
+        self.assertEqual(self.regs[USART3 + 0x10], 0)
         self.assertEqual(self.regs[0x40051060], 289)
         self.assertEqual(self.regs[0xe000e400], 0x12342078)
         self.assertEqual(self.regs[0xe000ed18], 0x87654321)
@@ -86,17 +87,50 @@ class UsartStartupTests(unittest.TestCase):
 
     def test_fractional_clock_and_irq_activation(self) -> None:
         self.assertEqual(self.call("gen2_usart3_prepare", pclk=50_000_000), 1)
-        self.assertEqual(self.regs[USART3 + 8], 0x576)
-        self.assertEqual(self.regs[USART3 + 0x10], 0xa000800c)
+        self.assertEqual(self.regs[USART3 + 8], 0x5f5)
+        self.assertEqual(self.regs[USART3 + 0x0c], 0xa000800c)
         self.call("gen2_usart3_enable_rx_irq")
         self.assertEqual(self.regs[0xe000e280], 2)
         self.assertEqual(self.regs[0xe000e100], 2)
-        self.assertEqual(self.regs[USART3 + 0x10], 0xa000802c)
+        self.assertEqual(self.regs[USART3 + 0x0c], 0xa000802c)
 
     def test_stock_inferred_84mhz_pclk1(self) -> None:
         self.assertEqual(self.call("gen2_usart3_prepare", pclk=84_000_000), 1)
-        self.assertEqual(self.regs[USART3 + 8], 0x974)
-        self.assertEqual(self.regs[USART3 + 0x10], 0xa000800c)
+        self.assertEqual(self.regs[USART3 + 8], 0x9f3)
+        self.assertEqual(self.regs[USART3 + 0x0c], 0xa000800c)
+
+    def test_stock_task0_uart_registers_at_three_clocks(self) -> None:
+        # Execute the supplied stock image's clock and task-0 initializer,
+        # then compare the hardware register state with the replacement.
+        # The stock interrupt router accepts a slot only when its reset
+        # value has the unused-source sentinel 0x1ff.
+        stock = ProbeEmulator()
+        stock.uc.mem_map(0x40000000, 0x60000)
+        stock.uc.mem_write(0x4005403c, bytes((0xff,)))
+        stock.call(0xc700, max_instructions=100000)
+        for pclk in (48_000_000, 50_000_000, 84_000_000):
+            with self.subTest(pclk=pclk):
+                stock.uc.mem_write(0x1fff8004,
+                                   struct.pack("<I", pclk * 2))
+                stock.uc.mem_write(0x40051060,
+                                   struct.pack("<I", 0x1ff))
+                stock.call(0x10158, max_instructions=300000)
+                self.regs = {0x40048004: 0xffffffff,
+                             0x40053bfc: 0xa500,
+                             0x40053c72: 0xffc1,
+                             0x40053c76: 0xffc2,
+                             0xe000e400: 0x12345678,
+                             0xe000ed18: 0x87654321}
+                self.assertEqual(self.call("gen2_usart3_prepare", pclk=pclk),
+                                 1)
+                self.call("gen2_usart3_enable_rx_irq")
+                for offset in (8, 0x0c, 0x10, 0x14, 0x18):
+                    address = USART3 + offset
+                    expected = struct.unpack("<I",
+                        stock.uc.mem_read(address, 4))[0]
+                    self.assertEqual(self.regs.get(address, 0), expected,
+                                     hex(address))
+                self.assertEqual(self.regs[0x40051060], 289)
 
     def test_invalid_clock_does_not_touch_registers(self) -> None:
         self.assertEqual(self.call("gen2_usart3_prepare", pclk=4_000_000), 0)

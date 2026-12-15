@@ -72,7 +72,7 @@ class Usart3LinkTests(unittest.TestCase):
                          (0 if self.force_timeout else 0x40) | self.error)
             elif target == USART3 + 4:
                 value = ((self.incoming.pop(0) if self.incoming else 0) << 16)
-            elif target == USART3 + 0x10:
+            elif target == USART3 + 0x0c:
                 value = self.cr1
             else:
                 value = 0
@@ -81,7 +81,7 @@ class Usart3LinkTests(unittest.TestCase):
             value = uc.reg_read(UC_ARM_REG_R1)
             if target == USART3 + 4:
                 self.sent.append(value & 0xff)
-            elif target == USART3 + 0x10:
+            elif target == USART3 + 0x0c:
                 self.cr1 = value
                 self.error = 0
         else:

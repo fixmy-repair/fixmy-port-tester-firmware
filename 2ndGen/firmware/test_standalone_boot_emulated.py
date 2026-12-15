@@ -73,7 +73,7 @@ class StandaloneBootTests(unittest.TestCase):
         self.assertEqual(reached, [waits[0]])
         self.assertEqual(struct.unpack("<I", uc.mem_read(0xe000e100, 4))[0]
                          & 2, 2)
-        self.assertEqual(struct.unpack("<I", uc.mem_read(0x40021010, 4))[0]
+        self.assertEqual(struct.unpack("<I", uc.mem_read(0x4002100c, 4))[0]
                          & 0x20, 0x20)
         ping = bytes.fromhex("a5 e1 00 00 d6 ad")
         for byte in ping:
@@ -164,7 +164,7 @@ class StandaloneBootTests(unittest.TestCase):
         # enable is checked in its own control register.
         self.assertEqual(struct.unpack("<I", uc.mem_read(0xe000e100, 4))[0]
                          & 1, 1)
-        self.assertEqual(struct.unpack("<I", uc.mem_read(0x40021010, 4))[0]
+        self.assertEqual(struct.unpack("<I", uc.mem_read(0x4002100c, 4))[0]
                          & 0x20, 0x20)
 
         # Advance the application scheduler through its first two selector

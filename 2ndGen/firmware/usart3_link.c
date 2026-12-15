@@ -7,7 +7,7 @@
 #define USART3_BASE 0x40021000u
 #define USART_SR (USART3_BASE + 0u)
 #define USART_DATA (USART3_BASE + 4u)
-#define USART_CR1 (USART3_BASE + 0x10u)
+#define USART_CR1 (USART3_BASE + 0x0cu)
 #define USART_RXNE (1u << 5)
 #define USART_TC (1u << 6)
 #define USART_ERRORS 0x0bu

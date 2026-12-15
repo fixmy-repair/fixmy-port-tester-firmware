@@ -189,6 +189,11 @@ The flashed build also used the system handler priority address for USART3's
 IRQ1; `usart3_startup.c` now writes the proper NVIC priority register. This
 correction passes the USART startup and linked boot emulation checks, and is
 likewise untested on hardware.
+Stock task-0 execution also exposed an incorrect USART3 control-register
+offset and baud value in the flashed build. The startup and receive path now
+use `CR1` at `+0x0C`, and the 84 MHz baud value matches stock `0x09F3`.
+The corrected 48, 50, and 84 MHz register states match stock in Thumb
+emulation; this is not a physical serial-link validation.
 `battery.c` now reproduces the stock ADC5 filter, PB10 charging animation,
 and battery icon levels. Its numeric result matches the stock callback in
 Thumb emulation, and the linked app uses it on Type-C and Lightning pages.

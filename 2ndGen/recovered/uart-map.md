@@ -11,6 +11,7 @@ is application code; the resident bootloader's UART entry remains unread.
 | `0xD9D0` callback | Reads USART3's received byte and passes it to parser `0x10678`. |
 | `0x10158` interrupt setup | Assigns source `0x121` (289, `USART3_RI`) to interrupt slot 1, then enables receive, transmit, and receive interrupt. |
 | `0x101CE` priority path | For nonnegative IRQ slot 1, loads the `0xE000E400` NVIC priority base. The neighboring `0x101BE` system-handler path uses `0xE000ED18` only for negative exception numbers. |
+| `0xD578` / `0xD1FC` USART setup | Initializes `BRR` at base `+0x08`, `CR1` at `+0x0C`, and clears `CR2` at `+0x10`. After task-0 setup with 84 MHz PCLK1, stock reads `BRR=0x09F3`, `CR1=0xA000802C`, and `CR2=0`. The first standalone build wrote the control word to `+0x10` and used `BRR=0x0974`; both have been corrected in source but not flashed. |
 | `0xF874` | Sends each packet byte through USART3 at `0x40021000`, waiting for the transmission-complete flag after each byte. |
 | `0x109xx` F5 handler | Sends the ACK, then writes `0x05FA0004` with preserved priority grouping to `SCB->AIRCR` at `0xE000ED0C` to reset. |
 
@@ -30,7 +31,8 @@ argument; the stock library computes PCLK1 from `SystemCoreClock` and the
 CMU divider, then applies the USART prescaler. The new module leaves the IRQ
 disabled until a future app installs an IRQ1 vector that calls
 `ota_usart3_service`. Thumb-emulated tests check the register writes for
-48 and 50 MHz PCLK1 and reject an invalid clock before any writes. The
+48, 50, and 84 MHz PCLK1 against execution of the stock task-0 initializer
+and reject an invalid clock before any writes. The
 second-generation clock tree and peripheral behavior remain unverified on
 hardware. The [clock trace](clock-map.md) derives an expected 84 MHz PCLK1
 from the stock PLL and bus-divider setup.

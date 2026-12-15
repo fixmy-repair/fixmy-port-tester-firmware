@@ -49,7 +49,7 @@ passes. This is a plausible cause of the black screen, **not a proven cause**:
 the serial link cannot observe where the MCU stopped. The revised candidate
 has not been sent to the device. After the USART correction below, the
 current rebuilt local updater file has 33,812 application bytes and SHA-256
-`661969842acafb42b29a02cb0f84bd16da58f9fc299c8cb46921260da754d4dd`.
+`929e50c46ceccdb4e854ca6704a2cda4328cb7ef81efe3b59c57d5b14055018f`.
 
 ## Offline USART interrupt finding
 
@@ -62,3 +62,18 @@ The USART source now targets `0xE000E400`, and its Thumb emulator check also
 asserts that `0xE000ED18` is left unchanged. This is a real register-address
 error in the flashed source, but it does not by itself prove why the screen
 stayed black or the serial ping failed. No revised image has been sent.
+
+## Offline USART register and baud finding
+
+Executing the supplied stock clock initializer and task-0 UART setup in
+Thumb emulation exposes a further concrete mismatch. Stock writes its USART3
+control word to `0x4002100C` (`CR1`) and leaves `0x40021010` (`CR2`) at zero.
+At the stock-inferred 84 MHz PCLK1, its baud register is `0x09F3`.
+The flashed standalone candidate wrote the control word to `CR2` and used
+`0x0974` for baud. The receive/error path also addressed `CR2` as if it were
+`CR1`. The source now uses the stock `CR1` address and reproduces the stock
+BRR/CR1/CR2/CR3 register states at 48, 50, and 84 MHz in a direct
+stock-versus-replacement Thumb test. The linked-image serial-ping check passes
+with the corrected source. This mismatch can explain an absent application
+UART response if the app started, but the physical MCU state and the cause of
+the black screen remain unknown. The corrected image has not been flashed.
