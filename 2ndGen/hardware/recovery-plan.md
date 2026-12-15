@@ -6,6 +6,25 @@ but the tester now has a black screen and does not answer the application-side
 even when the MCU application is not running. No further `F0`–`F5` commands
 should be sent unless a working updater endpoint is identified.
 
+## Conditional factory-ISP route
+
+The stock application references HC32F46x libraries, but the tester's exact
+MCU and board wiring have not been identified. For an **HC32F460**, the
+[manufacturer's user manual](https://www.zlgmcu.com/data/upload/file/Utilitymcu/HC32F460-yhsc.pdf)
+lists separate `PB11/MD` mode, `NRST`, `PA13/SWDIO`, and `PA14/SWCLK` pins.
+A [ZLG technical FAQ](https://tech.zlgmcu.com/index.php?c=show&id=327&m=pdf&s=news)
+reports that HC32F460 ISP entry requires a reset-pin level transition after
+mode selection; a power cycle by itself did not enter ISP in their test.
+The tester's power button has not been traced to `NRST` or `MD`, so holding it
+while reconnecting USB is not evidence that factory ISP was requested.
+
+This is a possible recovery route **only after** the MCU marking and access to
+`MD`, `NRST`, ground, power, and an ISP-supported UART are verified on this
+specific board. Neither the CH340's COM19 enumeration nor a blank screen
+establishes that the MCU is in ISP mode. Do not choose a factory ISP erase or
+read-protection change before saving and checking the full flash, especially
+the overlapping `0x4000–0x5FFF` boot/application sector described below.
+
 ## First SWD session: read only
 
 1. Identify the actual MCU marking and SWD pads before attaching a probe.
