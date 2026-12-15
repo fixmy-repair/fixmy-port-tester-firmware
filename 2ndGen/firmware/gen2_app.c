@@ -217,6 +217,24 @@ static void handle_presence(uint8_t *page, uint8_t *selected_typec,
     /* Removal deliberately retains the last result until a new test. */
 }
 
+static void shutdown_board(void) __attribute__((noreturn));
+
+static void shutdown_board(void)
+{
+    (void)gen2_board_power_release(&app_gpio_bus);
+    /* Stock waits for PA0 to be stably high after releasing PB1/PB2,
+     * then requests a reset if the latch stayed powered. */
+    for (;;) {
+        if (gen2_board_button_high(&app_gpio_bus) == 1) {
+            for (volatile uint32_t delay = 0u; delay < 168000u;
+                 ++delay)
+                __asm__ volatile("nop");
+            if (gen2_board_button_high(&app_gpio_bus) == 1)
+                ota_hc32_system_reset(0);
+        }
+    }
+}
+
 static void handle_flow(uint8_t *page, uint8_t selected_typec,
                         uint8_t *dirty)
 {
@@ -248,20 +266,8 @@ static void handle_flow(uint8_t *page, uint8_t selected_typec,
         *page = APP_PAGE_WAIT;
         *dirty = 1u;
     }
-    if (output.shutdown_request) {
-        (void)gen2_board_power_release(&app_gpio_bus);
-        /* The stock routine waits for PA0 to be stably high after releasing
-         * PB1/PB2, then requests a reset if the latch stayed powered. */
-        for (;;) {
-            if (gen2_board_button_high(&app_gpio_bus) == 1) {
-                for (volatile uint32_t delay = 0u; delay < 168000u;
-                     ++delay)
-                    __asm__ volatile("nop");
-                if (gen2_board_button_high(&app_gpio_bus) == 1)
-                    ota_hc32_system_reset(0);
-            }
-        }
-    }
+    if (output.shutdown_request)
+        shutdown_board();
 }
 
 void gen2_main(void)
@@ -340,11 +346,14 @@ void gen2_main(void)
             handle_presence(&page, &selected_typec, &dirty);
             handle_flow(&page, selected_typec, &dirty);
         }
-        if (gen2_battery_poll(
+        const int battery_changed = gen2_battery_poll(
                 &app_battery, app_scheduler.adc[3],
                 (uint8_t)((app_gpio_bus.read16(APP_BATTERY_INPUT_B,
                                                app_gpio_bus.context) &
-                           0x400u) == 0u), now) &&
+                           0x400u) == 0u), now);
+        if (app_battery.shutdown_requested != 0u)
+            shutdown_board();
+        if (battery_changed &&
             (page == APP_PAGE_TYPEC || page == APP_PAGE_LIGHTNING) &&
             !dirty)
             (void)refresh_battery_icon(&lcd.transport, app_battery.level);

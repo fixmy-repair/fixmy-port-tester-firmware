@@ -119,9 +119,18 @@ and the LCD GPIO setup under zero and nonzero starting register states. This
 could matter to the board's power latch, but has not been tested on hardware
 and is not a proven explanation for the black screen.
 
-The current **offline, unflashed** replacement has 34,064 application bytes
-and 34,080 updater bytes, SHA-256
-`155be4e5053901254a1887c5d98c55222ba487e0a25b20492aed338e565a8071`.
+## Low-voltage shutdown reconstruction
+
+Stock task 6 requests shutdown when its filtered battery voltage is below
+3.2 V and the PB10 charger input is high. The standalone model now latches
+that request and the linked app invokes the same PB1/PB2 power-release path
+used by its long-press shutdown. A stock-versus-replacement Thumb comparison
+matches the condition across the 3.2 V boundary and with PB10 low. The
+physical ADC scale and power-latch response remain unverified.
+
+The current **offline, unflashed** replacement has 34,116 application bytes
+and 34,132 updater bytes, SHA-256
+`a0fce734485c56d35dc56b44b4257ee7facc6d9292b5b3c4e08ab7b52aa15b7a`.
 The packet plan has 175 frames. The linked boot and LCD startup emulator
 checks pass, and `flash_image.py` validates the image in dry-run mode.
 Do not mistake it for the 33,784-byte image sent in the failed transfer.

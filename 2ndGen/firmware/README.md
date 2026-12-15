@@ -205,8 +205,10 @@ and battery icon levels. Its numeric result matches the stock callback in
 Thumb emulation, and the linked app uses it on Type-C and Lightning pages.
 Level changes redraw only the icon so charging animation does not repaint
 all test results every 500 ticks.
-The stock low-voltage power-off behavior and physical ADC scale remain
-unverified. See [`../recovered/battery-map.md`](../recovered/battery-map.md).
+The stock low-voltage shutdown condition is now matched at the filtered
+3.2 V boundary, and the linked app invokes its power-release path on request.
+The physical ADC scale and power-latch response remain unverified. See
+[`../recovered/battery-map.md`](../recovered/battery-map.md).
 `buzzer.c` reproduces the
 stock PB4 output configuration, TIMERA1 IRQ6 setup, and one-in-ten active-low
 tone pattern. Type-C and Lightning test starts request a 300-tick sound

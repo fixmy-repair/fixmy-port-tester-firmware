@@ -26,6 +26,7 @@ void gen2_battery_init(Gen2Battery *battery, float adc_ch5_voltage,
     battery->filtered_voltage = adc_ch5_voltage * 2.0f;
     battery->last_poll_tick = now;
     battery->level = 0u;
+    battery->shutdown_requested = 0u;
 }
 
 int gen2_battery_poll(Gen2Battery *battery, float adc_ch5_voltage,
@@ -42,6 +43,8 @@ int gen2_battery_poll(Gen2Battery *battery, float adc_ch5_voltage,
             adc_ch5_voltage * 0.2f * 2.0f +
             battery->filtered_voltage * 0.8f;
         battery->level = classify(battery->filtered_voltage);
+        if (battery->filtered_voltage < 3.2f)
+            battery->shutdown_requested = 1u;
     }
     return battery->level != old_level;
 }
