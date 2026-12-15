@@ -254,7 +254,9 @@ It then simulates timer deadlines and ADC samples through a complete
 five-sweep Type-C test, checks the automatic insertion path and saved
 voltage, switches to the dedicated HDMI page, retests back to that page,
 retains the completed reading and HDMI page after a simulated unplug,
-and receives an `E1` ping through the linked USART interrupt. A second run
+then performs a manual seven-channel Lightning test and toggles its summary
+and result page with a long press. It also receives an `E1` ping through the
+linked USART interrupt. A second run
 forces LCD initialization to fail and confirms `E1` still works from the
 serial recovery loop. It stubs LCD
 hardware initialization and drawing because their byte streams are checked

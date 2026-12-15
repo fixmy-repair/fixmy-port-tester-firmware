@@ -117,6 +117,7 @@ class StandaloneBootTests(unittest.TestCase):
         hdmi_pages = []
         summary_pages = []
         raw_hdmi_pages = []
+        lightning_pages = []
         irq_returns = []
         stubbed = {
             names["gen2_lcd_hardware_initialize"],
@@ -139,6 +140,8 @@ class StandaloneBootTests(unittest.TestCase):
                 raw_hdmi_pages.append(address)
             elif address == names["gen2_summary_page_draw"]:
                 summary_pages.append(address)
+            elif address == names["gen2_lightning_page_draw"]:
+                lightning_pages.append(address)
             elif address == 0x30000:
                 irq_returns.append(address)
                 emu.emu_stop()
@@ -284,6 +287,29 @@ class StandaloneBootTests(unittest.TestCase):
                          [names["gen2_summary_page_draw"]] * 2)
         self.assertEqual(typec_pages,
                          [names["gen2_type_c_page_draw"]] * 2)
+
+        # A manual PB0 Lightning test follows the separate seven-channel
+        # collection path, then key 2 long press toggles its summary page.
+        key2 = names["app_keys"] + 28
+        uc.mem_write(key2 + 4, b"\x00\x01")
+        for tick in range(13300, 20301, 50):
+            uc.mem_write(names["app_tick"], struct.pack("<I", tick))
+            uc.mem_write(0x40040046, b"\x01")
+            uc.emu_start((loop_wait + 2) | 1, 0, count=300_000)
+            if lightning_pages:
+                break
+        self.assertEqual(lightning_pages,
+                         [names["gen2_lightning_page_draw"]])
+        self.assertEqual(uc.mem_read(names["app_lightning"] + 1, 1)[0], 0)
+        for tick in (20400, 20450):
+            uc.mem_write(key2 + 4, b"\x03\x02")
+            uc.mem_write(names["app_tick"], struct.pack("<I", tick))
+            uc.mem_write(0x40040046, b"\x01")
+            uc.emu_start((loop_wait + 2) | 1, 0, count=300_000)
+        self.assertEqual(summary_pages,
+                         [names["gen2_summary_page_draw"]] * 3)
+        self.assertEqual(lightning_pages,
+                         [names["gen2_lightning_page_draw"]] * 2)
 
         # The linked USART IRQ must reach the application-side E1 echo
         # runtime, with no updater command or flash operation involved.
