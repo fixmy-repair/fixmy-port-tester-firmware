@@ -1,0 +1,119 @@
+/* Register layout from stock USBFIX_V0.4.6 and HC32F460 device header.
+ * Clock tree configuration and the actual IRQ1 vector are caller-owned.
+ */
+#include "usart3_startup.h"
+
+#define USART3 0x40021000u
+#define PWC_FCG1 0x40048004u
+#define GPIO_PWPR 0x40053bfcu
+#define GPIO_PFSRB12 0x40053c72u
+#define GPIO_PFSRB13 0x40053c76u
+#define INTC_SEL1 0x40051060u
+#define NVIC_IPR0 0xe000ed18u
+#define NVIC_ICPR0 0xe000e280u
+#define NVIC_ISER0 0xe000e100u
+#define BAUD 1000000u
+
+static int divider(uint32_t pclk1_hz, uint32_t *brr, uint32_t *fraction_enable)
+{
+    if (pclk1_hz < 8u * BAUD || pclk1_hz > 256u * 8u * BAUD)
+        return 0;
+    uint32_t whole = pclk1_hz / (8u * BAUD);
+    uint32_t integer = whole - 1u;
+    uint32_t remainder = pclk1_hz % (8u * BAUD);
+    if (remainder == 0u) {
+        /* Stock initializes its disabled fractional field to all ones. */
+        *brr = (integer << 8) | 0x7fu;
+        *fraction_enable = 0u;
+        return 1;
+    }
+    uint64_t numerator = (uint64_t)256u * 8u * (integer + 1u) * BAUD;
+    uint32_t ratio = (uint32_t)((numerator + pclk1_hz / 2u) / pclk1_hz);
+    if (ratio < 128u || ratio > 255u)
+        return 0;
+    uint32_t fraction = ratio - 128u;
+    uint64_t actual = (uint64_t)pclk1_hz * ratio;
+    uint64_t target = (uint64_t)8u * (integer + 1u) * 256u * BAUD;
+    uint64_t error = actual > target ? actual - target : target - actual;
+    if (error > target / 50u) /* Reject more than 2% baud error. */
+        return 0;
+    *brr = (integer << 8) | fraction;
+    *fraction_enable = 1u;
+    return 1;
+}
+
+int gen2_usart3_prepare(const Gen2Usart3StartupBus *bus, uint32_t pclk1_hz)
+{
+    uint32_t brr, fractional;
+    if (bus == 0 || bus->read16 == 0 || bus->write16 == 0 ||
+        bus->read32 == 0 || bus->write32 == 0 ||
+        !divider(pclk1_hz, &brr, &fractional))
+        return 0;
+    void *context = bus->context;
+    bus->write32(PWC_FCG1, bus->read32(PWC_FCG1, context) & ~0x04000000u,
+                 context);
+    uint16_t old_lock = bus->read16(GPIO_PWPR, context);
+    bus->write16(GPIO_PWPR, 0xa501u, context);
+    bus->write16(GPIO_PFSRB12,
+                 (bus->read16(GPIO_PFSRB12, context) & (uint16_t)~0x3fu) | 0x20u,
+                 context);
+    bus->write16(GPIO_PFSRB13,
+                 (bus->read16(GPIO_PFSRB13, context) & (uint16_t)~0x3fu) | 0x21u,
+                 context);
+    bus->write16(GPIO_PWPR, (old_lock & 1u) ? 0xa501u : 0xa500u,
+                 context);
+    bus->write32(USART3 + 0x10u, 0x80008000u | (fractional << 29), context);
+    bus->write32(USART3 + 0x14u, 0u, context);
+    bus->write32(USART3 + 0x18u, 0u, context);
+    bus->write32(USART3 + 0x1cu, 0u, context);
+    bus->write32(USART3 + 0x08u, brr, context);
+    bus->write32(INTC_SEL1, 289u, context); /* USART3 receive source. */
+    bus->write32(NVIC_IPR0,
+                 (bus->read32(NVIC_IPR0, context) & ~(0xffu << 8)) |
+                     (0x20u << 8), context); /* IRQ1 priority byte. */
+    bus->write32(USART3 + 0x10u,
+                 bus->read32(USART3 + 0x10u, context) | 0x0cu, context);
+    return 1;
+}
+
+void gen2_usart3_enable_rx_irq(const Gen2Usart3StartupBus *bus)
+{
+    if (bus == 0 || bus->read32 == 0 || bus->write32 == 0)
+        return;
+    void *context = bus->context;
+    bus->write32(NVIC_ICPR0, 1u << 1, context);
+    bus->write32(NVIC_ISER0, 1u << 1, context);
+    bus->write32(USART3 + 0x10u,
+                 bus->read32(USART3 + 0x10u, context) | 0x20u, context);
+}
+
+static uint16_t direct_read16(uint32_t address, void *context)
+{
+    (void)context;
+    return *(volatile uint16_t *)(uintptr_t)address;
+}
+
+static void direct_write16(uint32_t address, uint16_t value, void *context)
+{
+    (void)context;
+    *(volatile uint16_t *)(uintptr_t)address = value;
+}
+
+static uint32_t direct_read32(uint32_t address, void *context)
+{
+    (void)context;
+    return *(volatile uint32_t *)(uintptr_t)address;
+}
+
+static void direct_write32(uint32_t address, uint32_t value, void *context)
+{
+    (void)context;
+    *(volatile uint32_t *)(uintptr_t)address = value;
+}
+
+Gen2Usart3StartupBus gen2_usart3_direct_startup_bus(void)
+{
+    Gen2Usart3StartupBus bus = {direct_read16, direct_write16,
+                               direct_read32, direct_write32, 0};
+    return bus;
+}

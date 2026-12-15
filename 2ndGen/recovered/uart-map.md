@@ -1,0 +1,35 @@
+# Second-generation updater UART and reset map
+
+These addresses come from the supplied `USBFIX_V0.4.6.bin`, linked at
+`0x5000`, and the HC32F460 register header already in this repository. This
+is application code; the resident bootloader's UART entry remains unread.
+
+| Stock location | Observation |
+| --- | --- |
+| `0x10158` | Task 0 enables USART3 peripheral clock bit `0x04000000`, sets PB12 function `0x20` and PB13 function `0x21`, and requests 1,000,000 baud. |
+| `0x10234` literal | Interrupt callback pointer `0xD9D1`. |
+| `0xD9D0` callback | Reads USART3's received byte and passes it to parser `0x10678`. |
+| `0x10158` interrupt setup | Assigns source `0x121` (289, `USART3_RI`) to interrupt slot 1, then enables receive, transmit, and receive interrupt. |
+| `0xF874` | Sends each packet byte through USART3 at `0x40021000`, waiting for the transmission-complete flag after each byte. |
+| `0x109xx` F5 handler | Sends the ACK, then writes `0x05FA0004` with preserved priority grouping to `SCB->AIRCR` at `0xE000ED0C` to reset. |
+
+The GPIO register locations and function numbers are consistent with the
+local HC32F460 GPIO map: PB12 and PB13 use function selectors at
+`0x40053C72` and `0x40053C76`. `USART3` is at `0x40021000`, its receive
+interrupt source is 289, and its peripheral clock gate is FCG1 bit 26.
+The `0xD9D0` callback was found by disassembling the function pointer in
+the task initializer; it is absent from the initial Ghidra function list.
+
+`../firmware/usart3_link.c` reconstructs the byte-receive, six-byte ACK,
+transmission-complete wait, receive-error handling, and post-ACK reset path.
+`../firmware/usart3_startup.c` configures the clock gate, PB12/PB13 function
+selectors, 8x-oversampled 1 Mbaud UART registers, and interrupt source 289
+on IRQ1. Its baud divider takes the already-configured PCLK1 frequency as an
+argument; the stock library computes PCLK1 from `SystemCoreClock` and the
+CMU divider, then applies the USART prescaler. The new module leaves the IRQ
+disabled until a future app installs an IRQ1 vector that calls
+`ota_usart3_service`. Thumb-emulated tests check the register writes for
+48 and 50 MHz PCLK1 and reject an invalid clock before any writes. The
+second-generation clock tree and peripheral behavior remain unverified on
+hardware. The [clock trace](clock-map.md) derives an expected 84 MHz PCLK1
+from the stock PLL and bus-divider setup.

@@ -1,0 +1,33 @@
+# Second-generation application clock trace
+
+This is an **offline inference** from `USBFIX_V0.4.6.bin`. The resident
+bootloader and the actual clock on a powered tester have not been measured.
+
+The application calls `FUN_0000c700` before `task0_init` configures USART3.
+That routine configures the PLL and bus dividers, selects clock source 5,
+then calls `FUN_0000c7b4` to update `SystemCoreClock`. The relevant stock
+values and operations are:
+
+| Location | Observation |
+| --- | --- |
+| `0xC700` | Calls `FUN_0000634c(0)`, clearing PLL source bit 7 and selecting the 8 MHz source used by the clock library. |
+| `0xC700` | Passes PLL factors `2, 2, 2, 42, 1` to `FUN_00006198`. The library stores factors minus one in the PLL configuration register. |
+| `0xC7B4` | Recomputes core frequency as `(42 × (8 MHz / 1)) / 2 = 168 MHz` for the selected PLL source. |
+| `0xC700` | Passes bus divider bytes `0, 1, 0, 1, 2, 2, 1` to `FUN_000064e8`. Its `param[3]` becomes PCLK1 divider exponent 1 in `CMU->SCFGR`, giving `168 MHz / 2 = 84 MHz`. |
+| `0xD940` | USART clock calculation divides `SystemCoreClock` by the PCLK1 and USART prescaler settings. The stock USART init sets its prescaler to zero, so USART3 receives 84 MHz. |
+| `0xC514` | UART baud divider uses eight-times oversampling. At 1 Mbaud and 84 MHz clock, the expected integer divider is 9 and rounded fraction is 116 (`BRR = 0x0974`, fractional mode enabled). |
+
+The reconstructed `../firmware/usart3_startup.c` takes PCLK1 as an input
+rather than programming the clock tree. Its emulator checks the expected
+`0x0974` divider at 84 MHz. This does not verify an actual UART waveform or
+the clock after the bootloader transfers control to the app.
+
+`inspect_clock.py` executes stock clock initialization at `0xC700` with
+ready flags supplied by the emulator. Its final register values include
+`SCFGR = 0x00112210`, `PLLCFGR = 0x11102900`, source selector `5`, and flash
+wait configuration `0x40`. The standalone `../firmware/clock_tree.c`
+reconstructs those writes. Its emulation test compares the stock end state
+from both reset-like and nonzero initial registers. Unlike the stock routine,
+it returns failure without selecting the PLL if either oscillator or PLL does
+not report ready within the caller's limit. No physical clock frequency has
+been measured yet.

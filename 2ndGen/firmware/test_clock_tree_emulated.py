@@ -1,0 +1,113 @@
+"""Compare stock and standalone second-generation clock register states."""
+
+import shutil
+import struct
+import subprocess
+import unittest
+from pathlib import Path
+
+from build_probe import BUILD, read_elf
+from emulate_probe import (
+    ProbeEmulator, UC_ARM_REG_LR, UC_ARM_REG_PC,
+    UC_ARM_REG_R0, UC_ARM_REG_R1, UC_HOOK_CODE,
+)
+
+HERE = Path(__file__).resolve().parent
+BUS = 0x20013000
+CALLBACKS = tuple(range(0x21000, 0x21060, 0x10))
+REGISTERS = ((0x40048000, 4), (0x40048004, 4),
+             (0x40048008, 4), (0x4004800c, 4),
+             (0x40048010, 4), (0x400543fe, 2),
+             (0x40054020, 4), (0x40054410, 1),
+             (0x40054032, 1), (0x40054100, 4),
+             (0x40010400, 4), (0x40010408, 4),
+             (0x4005402a, 1), (0x40054026, 1))
+
+
+class ClockTreeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        gcc = shutil.which("arm-none-eabi-gcc")
+        if gcc is None:
+            raise RuntimeError("GNU Arm Embedded Toolchain is required")
+        BUILD.mkdir(exist_ok=True)
+        elf = BUILD / "clock-tree.elf"
+        subprocess.run([
+            gcc, "-mcpu=cortex-m4", "-mthumb", "-Os", "-std=c11",
+            "-Wall", "-Wextra", "-Werror", "-ffreestanding",
+            "-fno-builtin", "-nostdlib", "-T", str(HERE / "scan_model.ld"),
+            str(HERE / "clock_tree.c"), "-lgcc", "-o", str(elf),
+        ], check=True)
+        cls.base, cls.code, cls.symbols = read_elf(elf)
+
+    def setUp(self) -> None:
+        self.stock = ProbeEmulator()
+        self.stock.uc.mem_map(0x40000000, 0x60000)
+        self.stock.uc.mem_write(0x4005403c,
+                                struct.pack("<I", 0xffffffff))
+        self.target = ProbeEmulator()
+        self.target.uc.mem_write(self.base, self.code)
+        self.target.uc.mem_write(BUS, struct.pack(
+            "<7I", *(address | 1 for address in CALLBACKS), 0))
+        self.target.uc.hook_add(UC_HOOK_CODE, self._io)
+        self.regs = {0x4005403c: 0xff}
+
+    def _io(self, uc, address, size, user_data) -> None:
+        if address not in CALLBACKS:
+            return
+        index = CALLBACKS.index(address)
+        target = uc.reg_read(UC_ARM_REG_R0)
+        width = (8, 8, 16, 16, 32, 32)[index]
+        mask = (1 << width) - 1
+        if index % 2 == 0:
+            uc.reg_write(UC_ARM_REG_R0, self.regs.get(target, 0) & mask)
+        else:
+            self.regs[target] = uc.reg_read(UC_ARM_REG_R1) & mask
+        uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+
+    def call(self, limit: int = 10) -> int:
+        self.target.call(self.symbols["gen2_clock_prepare"],
+                         r0=BUS, r1=limit)
+        return self.target.uc.reg_read(UC_ARM_REG_R0)
+
+    def test_stock_clock_register_end_state(self) -> None:
+        self.stock.call(0xc700, max_instructions=100000)
+        self.assertEqual(self.call(), 1)
+        for address, width in REGISTERS:
+            with self.subTest(address=hex(address)):
+                reference = int.from_bytes(self.stock.uc.mem_read(
+                    address, width), "little")
+                self.assertEqual(self.regs.get(address, 0), reference)
+        self.assertEqual(self.regs[0x40054020], 0x00112210)
+        self.assertEqual(self.regs[0x40054100], 0x11102900)
+        self.assertEqual(self.regs[0x40054026], 5)
+
+    def test_unlocked_pll_never_becomes_system_source(self) -> None:
+        self.regs[0x4005403c] = 0x08  # XTAL ready; PLL not ready.
+        self.assertEqual(self.call(limit=4), 0)
+        self.assertEqual(self.regs.get(0x40054026, 0) & 7, 0)
+        self.assertEqual(self.regs.get(0x400543fe, 0), 0xa500)
+
+    def test_preserves_unrelated_startup_register_bits(self) -> None:
+        seeded = {0x40048000: 0x12345678,
+                  0x40048004: 0x09080706,
+                  0x40048008: 0xa5a5a5a5,
+                  0x4004800c: 0xffffffff,
+                  0x40054410: 0x0f,
+                  0x40054100: 0x60,
+                  0x40010408: 0xa5}
+        for address, value in seeded.items():
+            width = 1 if address == 0x40054410 else 4
+            self.stock.uc.mem_write(address, value.to_bytes(width, "little"))
+            self.regs[address] = value
+        self.stock.call(0xc700, max_instructions=100000)
+        self.assertEqual(self.call(), 1)
+        for address, width in REGISTERS:
+            with self.subTest(address=hex(address)):
+                reference = int.from_bytes(self.stock.uc.mem_read(
+                    address, width), "little")
+                self.assertEqual(self.regs.get(address, 0), reference)
+
+
+if __name__ == "__main__":
+    unittest.main()

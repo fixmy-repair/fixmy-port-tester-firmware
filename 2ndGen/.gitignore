@@ -1,0 +1,10 @@
+/build/
+__pycache__/
+*.pyc
+/尾插板串口升级工具.exe
+/升级固件/
+/ui/
+/操作方法.png
+/config.json
+/recovered/USBFIX_V0.4.6.decompiled.c
+/firmware/stock_fonts.inc
