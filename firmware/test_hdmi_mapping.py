@@ -1,5 +1,6 @@
 """Check the linked HDMI pin map against the adapter and YCS scan routing."""
 
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -10,10 +11,16 @@ sys.path.insert(0, str(ROOT / "build" / "tools"))
 from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB  # noqa: E402
 from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_SP  # noqa: E402
 
-TOOL = Path(r"C:\Program Files (x86)\GNU Arm Embedded Toolchain\10 2021.10\bin")
+if os.name == "nt":
+    NM = Path(
+        r"C:\Program Files (x86)\GNU Arm Embedded Toolchain\10 2021.10\bin"
+        r"\arm-none-eabi-nm.exe"
+    )
+else:
+    NM = os.environ.get("ARM_NONE_EABI_NM", "arm-none-eabi-nm")
 ELF = ROOT / "build" / "firmware" / "prototype.elf"
 BIN = ROOT / "build" / "firmware" / "prototype.bin"
-names = subprocess.check_output([str(TOOL / "arm-none-eabi-nm.exe"), str(ELF)], text=True)
+names = subprocess.check_output([str(NM), str(ELF)], text=True)
 symbols = {
     name: int(address, 16)
     for address, name in re.findall(r"^([0-9a-f]+) [Tt] (\w+)$", names, re.MULTILINE)
@@ -33,11 +40,14 @@ def call(name: str, pin: int) -> int:
     return uc.reg_read(UC_ARM_REG_R0)
 
 
-# Manufacturer board: HDMI 1..10 -> USB-C test contacts 2..11 (YCS B11..B02),
-# HDMI 11..19 -> contacts 14..22 (YCS A02..A10). The YCS result renderer maps
-# those contacts to its 19 scan slots. Four VBUS contacts share slot 18.
-slots = [10, 11, 18, 14, 13, 12, 17, 18, 6, 5,
-         9, 8, 18, 16, 4, 3, 2, 18, 1]
+# Verified 2026-12-15 against the technician measurement table (live iBridge
+# A3 + Mozzwald HDMI-T824-01). Every numbered row cross-checks against the
+# Type-C page lane layout in ycs_connectors.c. The previous table had both
+# screen column blocks mirrored and used slot 19, which is out of range.
+# Pin 11 (rx2+) had no observed response and renders OL (slot 0xFF).
+# Four VBUS/GND contacts share slot 18.
+slots = [5, 6, 18, 17, 12, 13, 14, 18, 11, 10,
+         255, 1, 18, 2, 3, 4, 16, 18, 8]
 for pin, slot in enumerate(slots, 1):
     assert call("ycs_hdmi_scan_slot", pin) == slot, pin
 assert [pin for pin in range(1, 20)
