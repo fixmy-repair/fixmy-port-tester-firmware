@@ -1,5 +1,6 @@
 """Check the compiled HDMI result bands, including the expected ground pin."""
 
+import os
 from pathlib import Path
 import re
 import struct
@@ -13,9 +14,15 @@ from unicorn.arm_const import (  # noqa: E402
     UC_ARM_REG_LR, UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_S0, UC_ARM_REG_SP,
 )
 
-tool = Path(r"C:\Program Files (x86)\GNU Arm Embedded Toolchain\10 2021.10\bin")
+if os.name == "nt":
+    nm = Path(
+        r"C:\Program Files (x86)\GNU Arm Embedded Toolchain\10 2021.10\bin"
+        r"\arm-none-eabi-nm.exe"
+    )
+else:
+    nm = os.environ.get("ARM_NONE_EABI_NM", "arm-none-eabi-nm")
 elf = ROOT / "build" / "firmware" / "prototype.elf"
-names = subprocess.check_output([str(tool / "arm-none-eabi-nm.exe"), str(elf)], text=True)
+names = subprocess.check_output([str(nm), str(elf)], text=True)
 symbols = {
     name: int(address, 16)
     for address, name in re.findall(r"^([0-9a-f]+) [Tt] (\w+)$", names, re.MULTILINE)
@@ -47,8 +54,16 @@ for voltage, expected in ((0, 0xF800), (99, 0xF800),
                           (2300, 0x2EE8), (2301, 0xFFE0),
                           (9999, 0xFFE0), (10000, 0xF800)):
     assert call("reading_color", 1, float(voltage)) == expected, voltage
-for voltage, expected in ((0, 0x2EE8), (99, 0x2EE8),
-                          (100, 0xFFE0), (500, 0xFFE0),
+# Technician table 2026-12-15: HDMI pins 3, 8, 13, 18 are the expected-ground
+# group (shared VBUS/GND slot 18); pin 17 is a normal signal pin (CC1).
+for group_pin in (3, 8, 13, 18):
+    for voltage, expected in ((0, 0x2EE8), (99, 0x2EE8),
+                              (100, 0xFFE0), (500, 0xFFE0),
+                              (10000, 0xF800)):
+        assert call("reading_color", group_pin, float(voltage)) == expected, \
+            (group_pin, voltage)
+for voltage, expected in ((0, 0xF800), (99, 0xF800),
+                          (100, 0x2EE8), (500, 0x2EE8),
                           (10000, 0xF800)):
     assert call("reading_color", 17, float(voltage)) == expected, voltage
 print("Compiled HDMI colors pass short, normal, out-of-band, and ground cases")

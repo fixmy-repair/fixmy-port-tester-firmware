@@ -1,7 +1,16 @@
 /* HDMI pin view for the Mozzwald HDMI-T824-01 diagnostic breakout.
- * The manufacturer's silkscreen maps HDMI 1..10 to Type-C B11..B02 and
- * HDMI 11..19 to Type-C A02..A10. The YCS scan routing is reconstructed;
- * its individual pin routing still needs physical validation. */
+ * Pin routing validated 2026-12-15 on a live iBridge A3 against the
+ * technician measurement table (Google Sheet, "HDMI pin / ibridge pin /
+ * type-c" columns). Every numbered row in that table cross-checks against
+ * the Type-C page lane layout in ycs_connectors.c.
+ * Scan slots per HDMI pin (slot numbers are Type-C scan array indices):
+ *   1 tx2+ ->5   2 tx2- ->6   3 gnd group ->18  4 cc2 ->17  5 d+ ->12
+ *   6 d- ->13   7 sbu2 ->14   8 gnd group ->18  9 rx1- ->11 10 rx1+ ->10
+ *   11 rx2+ -> none observed (0xFF renders OL)  12 rx2- ->1
+ *   13 gnd group ->18  14 sbu1 ->2  15 d- ->3  16 d+ ->4
+ *   17 cc1 ->16  18 gnd group ->18  19 tx1- ->8
+ * The previous table had both screen column blocks mirrored and routed
+ * slot 19, which does not exist in the 19-element scan array. */
 #include "ycs_hdmi.h"
 #include "ycs_battery.h"
 #include "ycs_lcd.h"
@@ -9,9 +18,18 @@
 #include "ycs_result_thresholds.h"
 #include "ycs_hdmi_diagram.inc"
 
+#define YCS_HDMI_SLOT_NONE 0xFFU
+
+/* HDMI pins shorted to the breakout's GND/VBUS net light the shared
+ * group slot together (technician table rows 3, 8, 13, 18). */
+static uint8_t is_ground_group_pin(uint8_t pin)
+{
+    return pin == 3U || pin == 8U || pin == 13U || pin == 18U;
+}
+
 static const uint8_t scan_slot[19] = {
-    10U, 11U, 18U, 14U, 13U, 12U, 17U, 18U, 6U, 5U,
-    9U, 8U, 18U, 16U, 4U, 3U, 2U, 18U, 1U,
+    5U, 6U, 18U, 17U, 12U, 13U, 14U, 18U, 11U, 10U,
+    YCS_HDMI_SLOT_NONE, 1U, 18U, 2U, 3U, 4U, 16U, 18U, 8U,
 };
 static const char *const signal_name[19] = {
     "D2+", "D2S", "D2-", "D1+", "D1S", "D1-", "D0+", "D0S", "D0-",
@@ -38,7 +56,7 @@ static __attribute__((noinline)) uint16_t reading_color(uint8_t pin,
     if (volts >= YCS_RESULT_OVERLOAD_V) {
         return 0xF800U;
     }
-    if (pin == 17U) {
+    if (is_ground_group_pin(pin)) {
         return is_ground(millivolts) ? 0x2EE8U : 0xFFE0U;
     }
     if (is_ground(millivolts)) {
@@ -111,7 +129,12 @@ void ycs_hdmi_draw(void)
             char display[6];
             char pin_number[3];
             const char *name = signal_name[pin - 1U];
-            float millivolts = latest_scan.millivolts[ycs_hdmi_scan_slot(pin)];
+            const uint8_t slot = ycs_hdmi_scan_slot(pin);
+            /* Unobserved lanes (slot 0xFF) render as OL; 3.3 V sits between
+             * the overload and open thresholds so color/text stay coherent. */
+            float millivolts = slot == YCS_HDMI_SLOT_NONE
+                                   ? 3300.0f
+                                   : latest_scan.millivolts[slot];
             uint16_t color = reading_color(pin, millivolts);
             uint16_t foreground = scan_valid ? 0U : 0xFFFFU;
             uint8_t n = 0U;
