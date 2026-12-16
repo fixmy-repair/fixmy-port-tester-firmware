@@ -59,3 +59,16 @@ Before a device-facing test:
 The adapter maker warns against connecting an ordinary USB cable while the
 adapter is plugged into an HDMI device. For diode measurements, the HDMI
 device under test should be unpowered.
+
+## Flash status (2026-12-16)
+
+The remap build (`prototype-hdmi-remap-20261215.bin`, SHA-256
+`39d33a7067cff0f54096197e8c7fdc83c0e9ac27a7a4778a47a716df576624a3`) is
+flashed to the store unit (DESKTOP-REPAIRS, COM4, via
+`protocol.flash_direct --write`): boot/update mode confirmed, 183/183 blocks
+acknowledged, post-reboot identity readback `YCS/Tail/Y10.0`
+(SHA-256 `a5509348…e42922`) and application `OY` response. Flash log:
+`C:\Tools\fixmy-port-tester\flash-remap-20261216-074716.log`. The screen is
+not trusted for diagnosis until the physical breakout re-test confirms each
+pin's displayed color against the table above, including `OL` on pin 11 and
+the shared ground group at 3/8/13/18.
